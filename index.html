@@ -82,15 +82,15 @@ button.li:active{background:var(--card2)}
 .ta-row{display:grid;grid-template-columns:22px minmax(0,1fr) 70px 54px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .ta-row .p{color:var(--muted);font-family:var(--disp);font-weight:700}
 .ta-row .t{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
-.ta-row .d{color:#ff8a80;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
-.ta-row .nm{position:relative;padding-bottom:6px;min-width:0}
+.ta-row .d{color:#ff8a80;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;overflow:hidden;white-space:nowrap}
+.ta-row .nm{position:relative;padding-bottom:6px;min-width:0;overflow:hidden}
 .ta-row .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ta-row .nm i{position:absolute;left:0;bottom:0;height:3px;background:#D0021B;border-radius:2px}
 .ta-row.me .nm span{color:var(--blue2)}
 .ta-tb{width:100%;border-collapse:collapse;font-size:14px}
 .ta-tb th{color:var(--muted);font-weight:600;text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:4px;border-bottom:1px solid var(--line2)}
 .ta-tb td{padding:6px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.ta-tb .r{text-align:right}.ta-tb .m{color:var(--muted)}
+.ta-tb .r{text-align:right}.ta-tb .m{color:var(--muted)}.ta-tb td.r,.ta-tb .m{white-space:nowrap}.ta-tb th{hyphens:manual}
 .ta-card{margin:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .ta-card .h{display:flex;justify-content:space-between;gap:8px;font-family:var(--disp);font-weight:700;font-size:17px}
 .ta-card .h .d{color:#ff8a80;font-size:14.5px;white-space:nowrap}
@@ -1473,7 +1473,10 @@ function clubLock(){
 // Die App rechnet nichts und liest keine CSV: alles kommt fertig aus D.club.auswertung["<Renntag-Nr>"] (TimeTool, Stufe 13). Aussehen nach der Vorlage
 // bereit\club_auswertung\echt_muster_abend.html / echt_muster_runde.html (Diagramme = SVG wie dort in seite.py). Seite: club/tag/<nr>/auswertung[/runde[/<i>]].
 function taOf(nr){var A=D&&D.club&&D.club.auswertung,a=A&&A[String(nr)];
-  return a&&typeof a==='object'&&Array.isArray(a.fahrer)&&a.fahrer.length&&a.refRaster&&Array.isArray(a.refRaster.v)&&a.refRaster.v.length>1&&+a.L>0&&+a.schritt>0?a:null;}
+  if(!a||typeof a!=='object'||!Array.isArray(a.fahrer)||!a.refRaster||!Array.isArray(a.refRaster.v)||a.refRaster.v.length<2||!(+a.L>0&&+a.L<1e5)||!(+a.schritt>0&&+a.schritt<1000))return null;
+  var F=a.fahrer.filter(function(f){return f&&typeof f==='object';});if(!F.length)return null;
+  var d=((D.club.days)||[]).filter(function(x){return x&&x.nr===+nr;})[0];if(d&&d.date&&a.datum&&dmy(d.date)!==a.datum)return null;   // Prüfer 03.12.: Datum muss zum Renntag passen
+  var b={};for(var k in a)if(Object.prototype.hasOwnProperty.call(a,k))b[k]=a[k];b.fahrer=F;return b;}
 function taLink(u){return typeof u==='string'&&/^https:\/\/drive\.google\.com\/[A-Za-z0-9_\-\/?=&.%]{5,400}$/.test(u)?u:'';}   // nur Drive-Links (Ordner bzw. PDF)
 function taArr(x){return Array.isArray(x)?x:[];}
 function taNum(x){return typeof x==='number'&&isFinite(x);}
@@ -1481,9 +1484,10 @@ function taF(x,d){return taNum(x)?x.toFixed(d):'–';}
 function taSec(x,d){if(!taNum(x))return '–';var s=x.toFixed(d);if(+s===0)s=(0).toFixed(d);return (x>0&&+s!==0?'+':'')+s.replace('-','−');}   // «+0.26», «−0.12», nie «-0.00»
 // Wer bin ich in der Auswertung? Über den Namen (die pid der Auswertung ist die Nummer der Personen-Kartei, die App kennt nur ihre eigenen Schlüssel);
 // liefert das TimeTool später je Fahrer den App-Schlüssel («key»), gilt der zuerst.
-function taMe(a){if(!U)return -1;var p=person(U),F=a.fahrer,i;
+function taMe(a){if(!U)return -1;var p=person(U),F=a.fahrer,i,nm=[U];if(p)nm.push(nk(p.n));
+  ((D.club&&D.club.entries)||[]).forEach(function(x){if(!x||/\//.test(String(x.name||''))||entKeys(x).indexOf(U)<0)return;[x.name].concat(x.aliases||[]).forEach(function(n){nm.push(nk(n));});});   // Prüfer 03.12.: Aliase der Club-Einträge, ohne Teams
   for(i=0;i<F.length;i++)if(F[i]&&F[i].key&&F[i].key===U)return i;
-  for(i=0;i<F.length;i++)if(F[i]&&(nk(F[i].name)===U||(p&&nk(p.n)===nk(F[i].name))))return i;
+  for(i=0;i<F.length;i++)if(F[i]&&nm.indexOf(nk(F[i].name))>=0)return i;
   return -1;}
 function taBar(t){return '<div class="ta-bar">'+e(t)+'</div>';}
 function taTile(k,v,w){return '<div class="ta-tile"><div class="k">'+e(k)+'</div><div class="v">'+e(v)+'</div>'+(w?'<div class="w">'+e(w)+'</div>':'')+'</div>';}
@@ -1499,7 +1503,7 @@ function taKarte(a){var R=a.refRaster,xs=taArr(R.x),ys=taArr(R.y),n=Math.min(xs.
     var col=sp<0.06?'#4caf50':sp<0.2?'#ffd54f':'#ff3d3d',p1=P(i),p2=P(i+1);
     out.push('<line x1="'+p1[0].toFixed(1)+'" y1="'+p1[1].toFixed(1)+'" x2="'+p2[0].toFixed(1)+'" y2="'+p2[1].toFixed(1)+'" stroke="'+col+'" stroke-width="7" stroke-linecap="round"/>');}
   var p0=P(0),lab='';
-  taArr(a.kurven).forEach(function(k){if(!k||!taNum(k.apex)||k.apex<0||k.apex>=n)return;var q=P(k.apex);
+  taArr(a.kurven).forEach(function(k){if(!k||!taNum(k.apex))return;var ax=Math.round(k.apex);if(ax<0||ax>=n)return;var q=P(ax);
     lab+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="9" fill="#0d0d10" stroke="#fff" stroke-width="1.5"/><text x="'+q[0].toFixed(1)+'" y="'+(q[1]+3.5).toFixed(1)+'" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">'+e(k.name)+'</text>';});
   return '<svg class="ta-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Streckenkarte">'+out.join('')+'<rect x="'+(p0[0]-2).toFixed(1)+'" y="'+(p0[1]-7).toFixed(1)+'" width="4" height="14" fill="#fff" transform="rotate(20 '+p0[0].toFixed(1)+' '+p0[1].toFixed(1)+')"/>'+lab+'</svg>'
     +'<div class="ta-leg"><span><i style="background:#4caf50"></i>ähnlich</span><span><i style="background:#ffd54f"></i>bis 0.2 s</span><span><i style="background:#ff3d3d"></i>grösste Unterschiede</span></div>';}
@@ -1511,12 +1515,12 @@ function taDia(a,titel,einheit,ser,ymin,ymax,hoehe,nulllinie){var W=398,H=hoehe,
   for(q=0;q<5;q++){var v=y0+(y1-y0)*q/4,y=Y(v);o.push('<line x1="'+l+'" y1="'+y.toFixed(1)+'" x2="'+(W-r)+'" y2="'+y.toFixed(1)+'" stroke="#26262c" stroke-width="1"/><text x="'+(l-4)+'" y="'+(y+3).toFixed(1)+'" fill="#9aa" font-size="10" text-anchor="end">'+(Math.abs(y1-y0)<5?v.toFixed(1):String(Math.round(v)))+'</text>');}
   for(var m=0;m<=L;m+=500)o.push('<text x="'+X(m/S).toFixed(1)+'" y="'+(H-10)+'" fill="#9aa" font-size="10" text-anchor="middle">'+m+'</text>');
   o.push('<text x="'+(W-r)+'" y="'+(H-10)+'" fill="#9aa" font-size="10" text-anchor="end">m</text>');
-  taArr(a.kurven).forEach(function(k){if(!k||!taNum(k.apex))return;var x=X(k.apex).toFixed(1);o.push('<line x1="'+x+'" y1="'+t+'" x2="'+x+'" y2="'+(H-b)+'" stroke="#555" stroke-width="1" stroke-dasharray="3 3"/><text x="'+x+'" y="'+(t-4)+'" fill="#bbb" font-size="10" text-anchor="middle">'+e(k.name)+'</text>');});
+  taArr(a.kurven).forEach(function(k){if(!k||!taNum(k.apex)||k.apex<0||k.apex*S>L+S)return;var x=X(Math.round(k.apex)).toFixed(1);o.push('<line x1="'+x+'" y1="'+t+'" x2="'+x+'" y2="'+(H-b)+'" stroke="#555" stroke-width="1" stroke-dasharray="3 3"/><text x="'+x+'" y="'+(t-4)+'" fill="#bbb" font-size="10" text-anchor="middle">'+e(k.name)+'</text>');});
   if(nulllinie)o.push('<line x1="'+l+'" y1="'+Y(0).toFixed(1)+'" x2="'+(W-r)+'" y2="'+Y(0).toFixed(1)+'" stroke="#777" stroke-width="1"/>');
   ser.forEach(function(s){var pts=[];taArr(s[0]).forEach(function(v,i){if(taNum(v))pts.push(X(i).toFixed(1)+','+Y(Math.max(y0,Math.min(y1,v))).toFixed(1));});
     if(pts.length>1)o.push('<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+s[1]+'" stroke-width="1.6" stroke-linejoin="round"/>');});
   return o.join('')+'</svg>';}
-function taKnoepfe(a){var csv=taLink(D.club&&D.club.telemetrie),pdf=taLink(a.pdf);if(!csv&&!pdf)return '';
+function taKnoepfe(a){var csv=clubTelemUrl(),pdf=taLink(a.pdf);if(!csv&&!pdf)return '';
   return '<div class="ta-btns">'+(csv?'<a class="ta-btn" href="'+e(csv)+'" target="_blank" rel="noopener">'+IC.folder2+'CSV-Dateien</a>':'')+(pdf?'<a class="ta-btn" href="'+e(pdf)+'" target="_blank" rel="noopener">'+IC.pdf2+'Auswertung als PDF</a>':'')+'</div>';}
 function vClubAusw(nr,runde,wahl){var a=taOf(nr);if(!a)return '<div class="empty">Für dieses Clubrennen gibt es noch keine Telemetrie-Auswertung.</div>';
   try{var base='club/tag/'+nr+'/auswertung',F=a.fahrer,h='<div class="ta">';
@@ -1533,19 +1537,19 @@ function taAbend(a){var F=a.fahrer,Z=a.zahlen||{},h='',t=[];
   var fx=taArr(a.facts).filter(function(x){return x&&x.k;}).slice(0,4);
   if(fx.length)h+=taBar('Fun Facts')+'<div class="ta-tiles">'+fx.map(function(x){return taTile(x.k,x.v==null?'':String(x.v),x.w||'');}).join('')+'</div>';
   var mx=0;F.forEach(function(f){if(f&&taNum(f.rueckstand))mx=Math.max(mx,f.rueckstand);});mx=mx||1;
-  h+=taBar('Schnellste Runden im Vergleich')+'<div class="ta-rows">'+F.map(function(f,i){var w=Math.max(4,100*(1-(taNum(f.rueckstand)?f.rueckstand:0)/mx*0.85));
+  h+=taBar('Schnellste Runden im Vergleich')+'<div class="ta-rows">'+F.map(function(f,i){var w=Math.min(100,Math.max(4,100*(1-(taNum(f.rueckstand)?Math.max(0,f.rueckstand):0)/mx*0.85)));
     return '<div class="ta-row'+(taMe(a)===i?' me':'')+'"><div class="p">'+(i+1)+'</div><div class="nm"><span>'+e(f.name)+'</span><i style="width:'+w.toFixed(0)+'%"></i></div><div class="t">'+fmt(f.ms)+'</div><div class="d">'+(i&&taNum(f.rueckstand)?'+'+f.rueckstand.toFixed(3):'')+'</div></div>';}).join('')+'</div>';
   var karte=taKarte(a);if(karte)h+=taBar('Wo der Abend entschieden wurde')+karte;
   var K=taArr(a.kurven).filter(Boolean);
   if(K.length){h+=taBar('Kurven – wer ist wo am schnellsten')+'<table class="ta-tb"><thead><tr><th>Kurve</th><th>Bester</th><th class="r">km/h</th><th class="r">Streuung</th></tr></thead><tbody>'
     +K.map(function(k){return '<tr><td><b>'+e(k.name)+'</b> <span class="m">'+(taNum(k.m)?Math.round(k.m)+' m':'')+'</span></td><td>'+e(k.bester||'–')+'</td><td class="r">'+taF(k.vmax,0)+'</td><td class="r">'+(taNum(k.streuung)?k.streuung.toFixed(0)+' km/h':'–')+'</td></tr>';}).join('')+'</tbody></table>';
     if(K.every(function(k){return /^K\d+$/.test(String(k.name));}))h+='<div class="ta-hint">Kurvennamen folgen, sobald die Strecke im TimeTool beschriftet ist.</div>';}
-  h+=taBar('Alle Fahrer')+F.map(function(f,i){return '<div class="ta-card"><div class="h"><span>'+e(f.name)+'</span><span class="d">'+(i&&taNum(f.rueckstand)?'+'+f.rueckstand.toFixed(3)+' s':'Referenz')+'</span></div>'
+  h+=taBar('Alle Fahrer')+F.map(function(f,i){return '<div class="ta-card"><div class="h"><span>'+e(f.name)+'</span><span class="d">'+(i===0?'Referenz':taNum(f.rueckstand)?'+'+f.rueckstand.toFixed(3)+' s':'')+'</span></div>'
     +taArr(f.bemerkung).map(function(b){return '<p>'+e(b)+'</p>';}).join('')+taArr(f.gut).map(function(g){return '<p class="g">✓ '+e(g)+'</p>';}).join('')+'</div>';}).join('');
   return h;}
 function taRunde(a,nr,wahl){var F=a.fahrer,me=taMe(a),i=me,frei=wahl!=null&&wahl!==''&&/^\d+$/.test(String(wahl))&&+wahl<F.length;
   if(frei)i=+wahl;
-  if(i<0)return taBar('Fahrer wählen')+'<div class="ta-hint" style="margin:0 0 8px">'+(U?'Du bist an diesem Clubrennen nicht gefahren – wähle einen Fahrer.':'Wähle einen Fahrer.')+'</div><div class="list">'
+  if(i<0)return taBar('Fahrer wählen')+'<div class="ta-hint" style="margin:0 0 8px">'+(U?'Wir haben dich in dieser Auswertung nicht gefunden – wähle einen Fahrer.':'Wähle einen Fahrer.')+'</div><div class="list">'
     +F.map(function(f,j){return '<button class="li" data-sub="club/tag/'+nr+'/auswertung/runde/'+j+'"><span class="ta-pl">'+(j+1)+'</span><span class="grow"><span class="t">'+e(f.name)+'</span></span><span class="num" style="font-weight:700">'+fmt(f.ms)+'</span>'+IC.chev+'</button>';}).join('')+'</div>';
   var f=F[i],eigen=i===me,G=null,ref0n=F[0].name;
   for(var j=0;j<F.length;j++)if(F[j]&&F[j].name===f.gegen&&j!==i){G=F[j];break;}
@@ -1555,19 +1559,19 @@ function taRunde(a,nr,wahl){var F=a.fahrer,me=taMe(a),i=me,frei=wahl!=null&&wahl
   if((frei&&!eigen)||me<0)h+='<div class="ta-hint" style="margin:-4px 0 8px"><button class="ta-lnk" data-sub="club/tag/'+nr+'/auswertung/runde">'+(me<0?'Anderen Fahrer wählen':'Zurück zu deiner Runde')+'</button></div>';
   h+='<div class="ta-kopf"><div class="big">'+fmt(f.ms)+'</div><div class="vs">'+(eigen?'deine beste Runde':'beste Runde')+(f.rennen||f.nr?' ('+[f.rennen?'Rennen '+e(f.rennen):'',f.nr?'Runde '+e(f.nr):''].filter(Boolean).join(', ')+')':'')
     +(i===0?' · schnellste des Abends'+(G&&taNum(f.gegenMs)?' · Zweitschnellster '+fmt(f.gegenMs)+' ('+e(G.name)+')':''):' · schnellste des Abends '+fmt(ref.ms)+' ('+e(ref.name)+')')+'</div>'
-    +'<div class="ta-k3">'+(i===0?(taNum(f.gegenMs)&&taNum(f.ms)?'<div><div class="ta-hint">Vorsprung</div><div class="dd" style="color:#8ce99a">'+((f.gegenMs-f.ms)/1000).toFixed(3)+' s</div></div>':''):'<div><div class="ta-hint">Rückstand</div><div class="dd">+'+taF(f.rueckstand,3)+' s</div></div>')
+    +'<div class="ta-k3">'+(i===0?(F[1]&&taNum(F[1].rueckstand)?'<div><div class="ta-hint">Vorsprung</div><div class="dd" style="color:#8ce99a">'+F[1].rueckstand.toFixed(3)+' s</div></div>':''):'<div><div class="ta-hint">Rückstand</div><div class="dd">'+(taNum(f.rueckstand)?'+'+f.rueckstand.toFixed(3)+' s':'–')+'</div></div>')
     +'<div><div class="ta-hint">Grösster Verlust</div><div class="dd">'+(schlimm?e(schlimm.name)+' · '+schlimm.dt.toFixed(2)+' s':'–')+'</div></div><div><div class="ta-hint">Platz</div><div class="dd" style="color:#fff">'+(i+1)+' / '+F.length+'</div></div></div></div>';
-  h+=taBar(i===0?'Deine Runde gegen den Zweitschnellsten':'Deine Runde gegen die schnellste').replace('Deine Runde',eigen?'Deine Runde':'Runde')
+  h+=taBar((eigen?'Deine Runde':'Runde')+(gR?(i===0?' gegen den Zweitschnellsten':' gegen die schnellste'):''))
     +'<div class="ta-leg"><span><i style="background:#4fa3ff"></i>'+e(f.name)+'</span>'+(gR?'<span><i style="background:#ffd54f"></i>'+e(gName)+'</span>':'')+'</div>';
   var D0=taArr(f.delta).filter(taNum),dmin=D0.length?Math.min.apply(null,D0):0,dmax=D0.length?Math.max.apply(null,D0):0;
   function zwei(key){return (gR?[[gR[key],'#ffd54f']]:[]).concat([[R[key],'#4fa3ff']]);}
-  if(D0.length>1)h+=taDia(a,'Zeitverlust','s',[[f.delta,'#4fa3ff']],Math.min(0,dmin)-0.05,dmax+0.05,130,true);
+  if(D0.length>1)h+=taDia(a,'Zeitverlust','s',[[f.delta,'#4fa3ff']],Math.min(0,dmin)-0.05,Math.max(0,dmax)+0.05,130,true);
   h+=taDia(a,'Tempo','km/h',zwei('v'),40,230,170)+taDia(a,'Gas','%',zwei('gas'),0,100,120)+taDia(a,'Bremse','%',zwei('brk'),0,100,120)+taDia(a,'Lenkwinkel','°',zwei('lenk'),-200,200,130,true);
   var K=taArr(f.kurven).filter(Boolean);
-  if(K.length){h+=taBar('Kurve für Kurve')+'<table class="ta-tb"><thead><tr><th>Kurve</th><th class="r">Bremspunkt</th><th class="r">Kurventempo</th><th class="r">Zeit</th></tr></thead><tbody>'
+  if(K.length){h+=taBar('Kurve für Kurve')+'<table class="ta-tb"><thead><tr><th>Kurve</th><th class="r">Brems&shy;punkt</th><th class="r">Kurven&shy;tempo</th><th class="r">Zeit</th></tr></thead><tbody>'
     +K.map(function(k){var bp=taNum(k.brems)&&taNum(k.bremsRef)?k.brems-k.bremsRef:null,bpt=bp==null?'–':Math.abs(bp)>=5?(bp>0?'+':'−')+Math.abs(Math.round(bp))+' m':'gleich',
       col=taNum(k.dt)?(k.dt>0.03?'#ff8a80':k.dt<-0.03?'#8ce99a':'#ddd'):'#ddd';
-      return '<tr><td><b>'+e(k.name)+'</b> <span class="m">'+(taNum(k.m)?Math.round(k.m)+' m':'')+'</span></td><td class="r">'+bpt+'</td><td class="r">'+taF(k.vmin,0)+' / <span class="m">'+taF(k.vminRef,0)+'</span></td><td class="r" style="color:'+col+'">'+taSec(k.dt,2)+' s</td></tr>';}).join('')+'</tbody></table>'
+      return '<tr><td><b>'+e(k.name)+'</b> <span class="m">'+(taNum(k.m)?Math.round(k.m)+' m':'')+'</span></td><td class="r">'+bpt+'</td><td class="r">'+taF(k.vmin,0)+' / <span class="m">'+taF(k.vminRef,0)+'</span></td><td class="r" style="color:'+col+'">'+(taNum(k.dt)?taSec(k.dt,2)+' s':'–')+'</td></tr>';}).join('')+'</tbody></table>'
     +'<div class="ta-hint">Bremspunkt: + = später als '+(i===0?'der Vergleich':'der Beste')+', − = früher. Kurventempo: '+(eigen?'du':e(first(f.name)))+' / '+(i===0?'Vergleich':'Bester')+'.</div>';}
   var bem=taArr(f.bemerkung),gut=taArr(f.gut);
   if(bem.length||gut.length)h+=taBar(eigen?'Was du verbessern kannst':'Was '+first(f.name)+' verbessern kann')+bem.map(function(b){return '<div class="ta-card"><p>'+e(b)+'</p></div>';}).join('')+gut.map(function(g){return '<div class="ta-card"><p class="g">✓ '+e(g)+'</p></div>';}).join('');
