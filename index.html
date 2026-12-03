@@ -65,6 +65,7 @@ button.li:active{background:var(--card2)}
 /* Club Telemetrie Data Center – Knopf in der Kopfzeile der Club-Seite (Roger 02.12.2026); auf sehr schmalen Handys nur das Zeichen */
 .tlm{position:relative;display:flex;flex-direction:column;justify-content:center;flex:0 0 auto;height:40px;padding:0 11px 0 36px;border-radius:12px;border:1px solid rgba(0,178,231,.55);background:rgba(0,178,231,.10);text-decoration:none;font-family:var(--disp);font-weight:700;text-transform:uppercase;line-height:1.02;white-space:nowrap}
 .tlm svg{position:absolute;left:10px;top:50%;margin-top:-9px;color:var(--blue2)}.tlm .k{font-size:9.5px;letter-spacing:.08em;color:var(--blue2)}.tlm .b{font-size:14px;letter-spacing:.04em;color:#fff}
+@media (max-width:399px){.tlm{padding:0 8px 0 31px}.tlm .b{font-size:13px}.tlm svg{left:8px}}
 @media (max-width:350px){.tlm{width:40px;padding:0}.tlm .k,.tlm .b{display:none}.tlm svg{left:50%;margin-left:-9px}}
 /* Telemetrie-Auswertung je Clubrennen (Roger 02./03.12.2026) – nach der Vorlage bereit\club_auswertung\echt_muster_*.html (rote Titelbalken, Kacheln, SVG-Diagramme), Karten in den App-Farben */
 .ta{display:flex;flex-direction:column}
@@ -1108,7 +1109,7 @@ function header(){
   if(parts[0]==='chat'&&!parts[1])sub='Community der Lounge';
   var showBack=isDetail(p);
   return '<header class="top">'+(showBack?'<button class="ib" id="bBack" aria-label="Zurück">'+IC.back+'</button>':'<img class="lg" src="logo.png" alt="">')
-    +'<h1'+(t.length>18?' class="lt"':'')+'>'+e(t)+(sub?'<small>'+e(sub)+'</small>':'')+'</h1>'+(p==='club'&&clubTelemUrl()?'<a class="tlm" href="'+e(clubTelemUrl())+'" target="_blank" rel="noopener" aria-label="Club Telemetrie Data Center">'+IC.tele+'<span class="k">Club Telemetrie</span><span class="b">Data Center</span></a>':'')+(U&&parts[0]!=='me'?'<button class="av-b" id="bMe" aria-label="Ich – Profil" style="color:'+ncol(U)+'">'+e(ini(ME.n))+'</button>':'')+(U?'<button class="ib" id="bBell" aria-label="Mitteilungen">'+IC.bell+(unread()?'<span class="dot"></span>':'')+'</button>':'<button class="btn pri" id="bLogin" style="padding:8px 12px;font-size:13.5px">Anmelden</button>')+'</header>';
+    +'<h1'+(t.length>18?' class="lt"':'')+'>'+e(t)+(sub?'<small>'+e(sub)+'</small>':'')+'</h1>'+(parts[0]==='club'&&clubTelemUrl()?'<a class="tlm" href="'+e(clubTelemUrl())+'" target="_blank" rel="noopener" aria-label="Club Telemetrie Data Center">'+IC.tele+'<span class="k">Club Telemetrie</span><span class="b">Data Center</span></a>':'')+(U&&parts[0]!=='me'?'<button class="av-b" id="bMe" aria-label="Ich – Profil" style="color:'+ncol(U)+'">'+e(ini(ME.n))+'</button>':'')+(U?'<button class="ib" id="bBell" aria-label="Mitteilungen">'+IC.bell+(unread()?'<span class="dot"></span>':'')+'</button>':'<button class="btn pri" id="bLogin" style="padding:8px 12px;font-size:13.5px">Anmelden</button>')+'</header>';
 }
 function navbar(){if(!U)return '';   // Schaufenster: keine Reiter
 var n=U?unreadAll():0,nc=U?unreadOf(chOf('club')):0;setBadge();return '<div class="nav"><nav aria-label="Hauptmenü">'+TABS.map(function(t){var x=t[0]==='chat'?n:t[0]==='club'?nc:0;return '<button data-tab="'+t[0]+'" class="'+(st.tab===t[0]?'on':'')+'" aria-label="'+t[1]+'">'+IC[t[0]]+'<span>'+t[1]+'</span>'+(x?'<span class="nb">'+(x>99?'99+':x)+'</span>':'')+'</button>';}).join('')+'</nav></div>';}
