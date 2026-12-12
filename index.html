@@ -1987,9 +1987,12 @@ var LZSC={Diamant:'#bdf1ff',Carbon:'#c9ced6',Gold:'#f5c542',Silber:'#e2e6ea',Bro
 var LZSG={Diamant:'rgba(127,220,255,.22)',Carbon:'rgba(170,179,192,.2)',Gold:'rgba(255,200,61,.22)',Silber:'rgba(223,230,238,.2)',Bronze:'rgba(224,138,69,.22)',Leder:'rgba(216,165,96,.2)'};
 var LZ_SN={2026:'2027-01-16'};   // Season Night je Saison (Übergabe der Lizenz-Awards)
 // Award-Bilder (Roger 03.11.2026): pro Jahr und Stufe; fehlt ein Bild, erscheint ein Platzhalter «Award-Bild folgt»
-var AWIMG={2026:{Diamant:'awards/2026/diamant.webp',Carbon:'awards/2026/carbon.webp',Gold:'awards/2026/gold.webp',Silber:'awards/2026/silber.webp',Bronze:'awards/2026/bronze.webp',Leder:'awards/2026/leder.webp'},2027:{Diamant:'awards/2027/diamant.webp',Carbon:'awards/2027/carbon.webp',Gold:'awards/2027/gold.webp',Silber:'awards/2027/silber.webp',Bronze:'awards/2027/bronze.webp',Leder:'awards/2027/leder.webp'}};
-// Seitenverhältnis der Award-Bilder pro Jahr (2027 «Evolution Edition» ist breiter, Roger 12.12.2026); fehlt das Jahr: 0.52 wie 2026
-var AWAR={2027:.65};
+var AWIMG={2026:{Diamant:'awards/2026/diamant.webp',Carbon:'awards/2026/carbon.webp',Gold:'awards/2026/gold.webp',Silber:'awards/2026/silber.webp',Bronze:'awards/2026/bronze.webp',Leder:'awards/2026/leder.webp'}};
+// Award-Serie «Evolution Edition» (Roger 12.12.2026): gleicher Look für alle Jahre 2026–2040 (nur die Jahreszahl ist anders),
+// Bilder in awards/evolution/<Jahr>/<stufe>.webp, breiter als die alten (Seitenverhältnis 0.65 statt 0.52). Ausserhalb der Serie: AWIMG oder Platzhalter.
+var AWEVO={von:2026,bis:2040,ar:.65},AWST={Diamant:1,Carbon:1,Gold:1,Silber:1,Bronze:1,Leder:1};
+function awSrc(y,l){if(!l)return '';if(AWST[l]&&y>=AWEVO.von&&y<=AWEVO.bis)return 'awards/evolution/'+y+'/'+l.toLowerCase()+'.webp';return AWIMG[y]&&AWIMG[y][l]||'';}
+function awAr(y){return y>=AWEVO.von&&y<=AWEVO.bis?AWEVO.ar:.52;}
 var LAUR='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 27c-4-3-6-7-6-12 0-3 1-6 3-8"/><path d="M22 27c4-3 6-7 6-12 0-3-1-6-3-8"/><path d="M5 12c2 0 3 1 3.5 3M4.5 17c2 0 3.5 1 4 3M6.5 22c2-.3 3.5.5 4.5 2M7.5 7.5c1.8.5 2.5 2 2.5 3.5"/><path d="M27 12c-2 0-3 1-3.5 3M27.5 17c-2 0-3.5 1-4 3M25.5 22c-2-.3-3.5.5-4.5 2M24.5 7.5c-1.8.5-2.5 2-2.5 3.5"/><path d="M16 9l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="currentColor"/></svg>';
 function lzSeason(){return +(D.meta&&D.meta.season)||+TODAY.slice(0,4);}
 function lzRank(){var y=yr(U),i=y?((D.aw&&D.aw.year)||[]).indexOf(y):-1;return i>=0?i+1:null;}   // Prüfung 03.11.2026: gleicher Platz wie auf der Seite «Jahresstand»
@@ -2001,7 +2004,7 @@ function awList(){var o=[],seen={},S=lzSeason();
   if(!seen[S]){var a=awState(U);if(a&&a.award&&LV.indexOf(a.lic)>=0)o.push({y:S,l:a.lic,st:awSt(S),cur:1});}
   o.sort(function(a,b){return b.y-a.y;});return o;}
 // Bild des Awards (antippen = gross) oder Platzhalter
-function awPic(l,y,h){var src=l&&AWIMG[y]&&AWIMG[y][l],w=Math.round(h*(AWAR[y]||.52));
+function awPic(l,y,h){var src=awSrc(y,l),w=Math.round(h*awAr(y));
   if(src)return '<button class="awpic" type="button" data-awz="'+y+'|'+e(l)+'" aria-label="Lizenz-Award '+y+' '+e(l)+' gross anzeigen"><img class="awimg" src="'+src+'" alt="Lizenz-Award '+y+' '+e(l)+'" width="'+w+'" height="'+h+'" loading="lazy"></button>';
   return '<div class="awph'+(l?'':' open')+'" style="width:'+w+'px;height:'+h+'px'+(l?';--sc:'+LZSC[l]+';--sg:'+LZSG[l]:'')+'"><b style="font-size:'+Math.round(h*.13)+'px">'+y+'</b>'+(l?'<i class="f-'+e(l)+'" style="font-size:'+Math.round(h*.075)+'px">'+e(l)+'</i><small>Award-Bild folgt</small>':'<small>noch offen</small>')+'</div>';}
 function awFehlt(a,S){var fe=a?Math.max(0,10-a.n):10,left=a?a.left:leftTuesdays();if(fe<=0)return 'Für den Award brauchst du eine Stufe: fahre an einem AfterWork mindestens die Leder-Zeit.';if(S===lzSeason()&&fe>left)return 'Für den Award '+S+' reicht es diese Saison nicht mehr – ab 1.1.'+(S+1)+' zählt jeder Dienstag für deinen Award '+(S+1)+'.';return null;}
@@ -2039,7 +2042,7 @@ function ovLock(){document.documentElement.style.overflow=document.getElementByI
 function hofOpen(){hofClose();var d=document.createElement('div');d.id='hofBox';d.innerHTML=hofHtml();document.body.appendChild(d);ovLock();var x=d.querySelector('.hofx');if(x)try{x.focus();}catch(z){}}
 function hofClose(){var d=document.getElementById('hofBox');if(!d)return false;d.remove();ovLock();return true;}
 // Award antippen = gross anzeigen, Kreuz oben rechts oder daneben tippen = schliessen (Roger 03.11.2026)
-function awzOpen(y,l){var src=AWIMG[y]&&AWIMG[y][l];if(!src)return;awzClose();var d=document.createElement('div');d.id='awzBox';
+function awzOpen(y,l){var src=awSrc(y,l);if(!src)return;awzClose();var d=document.createElement('div');d.id='awzBox';
   d.innerHTML='<div class="awz" role="dialog" aria-modal="true" aria-label="Lizenz-Award '+y+' '+e(l)+'"><button class="awzx" type="button" aria-label="Schliessen">×</button><img src="'+src+'" alt="Lizenz-Award '+y+' '+e(l)+'"><div class="awzc">Lizenz-Award '+y+' · '+e(l)+'</div></div>';
   document.body.appendChild(d);ovLock();}
 function awzClose(){var d=document.getElementById('awzBox');if(!d)return false;d.remove();ovLock();return true;}
