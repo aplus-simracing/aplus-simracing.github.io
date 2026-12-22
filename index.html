@@ -761,7 +761,46 @@ function zLaden2(){var sb=zSB();if(!sb)return;   // nach dem Senden: Zentrale no
   Object.keys(rows).forEach(function(k){var g=st.reg[k];if(g&&!g.zid){var z=zEintrag(rows[k]);g.zid=z.zid;g.zeit=z.zeit;g.bezahlt=z.bezahlt;g.warte=z.warte;}});
   try{localStorage.setItem(regKey(),JSON.stringify(st.reg));}catch(x){}render();},function(){});}
 var zZuletzt=0;
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-zZuletzt>20000){zZuletzt=Date.now();zLaden();}});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-zZuletzt>20000){zZuletzt=Date.now();zLaden();pLaden();}});
+// ---- Planer-Werte und «Meine Strategien» im Profil (Zentrale-Tabelle km_r100_profil, Roger «ja» 22.12.2026 21:18):
+// das Handy hält die Kopie (geht auch ohne Netz); jede Änderung geht 1,5 s später in die Zentrale. Beim Öffnen holt die App die
+// neuste Fassung: beim Planer gewinnt die jüngere Änderung, gefahrene Rennen werden immer zusammengeführt (keins geht verloren).
+// Pro Konto eigene Schlüssel; der alte Schlüssel ohne Konto (Stand vor dem Profil) wird einmalig dem ersten Konto zugeordnet.
+var PZ={busy:false,dirty:false,timer:null};
+function pKey(n){try{return n+'-'+(APP().u()||'gast');}catch(x){return n;}}
+function pLies(n){var v=null;try{var u=APP().u();if(!u)return localStorage.getItem(n);v=localStorage.getItem(pKey(n));
+ if(v==null){var alt=localStorage.getItem(n);if(alt!=null){localStorage.setItem(pKey(n),alt);localStorage.setItem(n+'-alt',alt);localStorage.removeItem(n);v=alt;}}   // einmalig übernehmen (Prüfer 4): Kopie bleibt unter «-alt»
+ }catch(x){}return v;}
+function pMeta(){try{return JSON.parse(localStorage.getItem(pKey('r100prof'))||'{}')||{};}catch(x){return {};}}   // ts: Zentrale-Stand auf diesem Handy · lt: letzte eigene Änderung · dirty: noch nicht übermittelt
+function pMetaSet(m){try{localStorage.setItem(pKey('r100prof'),JSON.stringify(m));}catch(x){}}
+function pMs(iso){var t=Date.parse(iso||'');return isNaN(t)?0:t;}
+function pDirty(){var m=pMeta();m.lt=new Date().toISOString();m.dirty=true;pMetaSet(m);if(PZ.timer)clearTimeout(PZ.timer);PZ.timer=setTimeout(pSenden,1500);}
+function pMerge(lokal,zentral,lokalGewinnt){var keys={},neu=[];   // Rennen nach Schlüssel zusammenführen; bei gleichem Schlüssel gewinnt wahlweise das Handy (eigene Nachbearbeitung, Prüfer 3)
+ var a=lokalGewinnt?lokal:zentral,b=lokalGewinnt?zentral:lokal;
+ a.forEach(function(x){if(!keys[x.key]){keys[x.key]=1;neu.push(x);}});b.forEach(function(x){if(!keys[x.key]){keys[x.key]=1;neu.push(x);}});return neu;}
+function pSenden(){PZ.timer=null;var sb=zSB();if(!sb)return;var m=pMeta();if(!m.dirty)return;if(PZ.busy){PZ.dirty=true;return;}
+ PZ.busy=true;PZ.dirty=false;var lt=m.lt,u=APP().u();
+ Promise.resolve(zT(sb.from('km_r100_profil').upsert({fahrer:u,plan:st.plan||null,hist:histEigen()},{onConflict:'fahrer'}).select('geaendert'))).then(function(r){PZ.busy=false;
+  if(APP().u()!==u)return;                                                                                 // Konto gewechselt (Prüfer 5)
+  if(r&&!r.error&&r.data&&r.data[0]){var m2=pMeta();m2.ts=r.data[0].geaendert;if(m2.lt===lt)m2.dirty=false;pMetaSet(m2);}
+  if(PZ.dirty){PZ.dirty=false;pSenden();}},function(){PZ.busy=false;});}
+function pLaden(){var sb=zSB();if(!sb)return;var u=APP().u(),lt0=pMeta().lt||'';
+ Promise.resolve(zT(sb.from('km_r100_profil').select('plan,hist,geaendert').eq('fahrer',u).maybeSingle())).then(function(r){
+  if(!r||r.error||APP().u()!==u)return;var m=pMeta(),row=r.data;
+  if(!row){if(pLies('r100plan3')||histEigen().length){m.dirty=true;m.lt=m.lt||new Date().toISOString();pMetaSet(m);pSenden();}return;}   // Zentrale leer, Handy hat etwas → hochladen
+  if(row.geaendert===m.ts){if(m.dirty)pSenden();return;}                                                   // nichts Neues in der Zentrale
+  // Rennen immer zusammenführen (Prüfer 2): bei gleichem Schlüssel gewinnt das Handy, wenn es eigene Änderungen hat
+  var H=histEigen(),Hz=(Array.isArray(row.hist)?row.hist:[]).filter(histOk),neu=pMerge(H,Hz,!!m.dirty);
+  var mehr=JSON.stringify(neu)!==JSON.stringify(Hz);                                                       // Zentrale hat nicht alles → nachsenden
+  try{localStorage.setItem(pKey('r100hist'),JSON.stringify(neu));}catch(x){}
+  var handyJuenger=m.dirty&&pMs(m.lt)>pMs(row.geaendert);
+  var geschuetzt=!!(st.plan&&st.plan.live)||(pMeta().lt||'')!==lt0;                                         // Rennmodus läuft, oder während der Anfrage kam eine eigene Änderung (Prüfer 1)
+  if(row.plan&&row.plan.comps&&!handyJuenger&&!geschuetzt){try{localStorage.setItem(pKey('r100plan3'),JSON.stringify(row.plan));}catch(x){}st.plan=planLoad();}
+  else if(handyJuenger||geschuetzt)mehr=true;                                                              // Handy-Plan ist der gültige → hochladen
+  m.ts=row.geaendert;if(mehr){m.dirty=true;m.lt=new Date().toISOString();}else m.dirty=false;pMetaSet(m);
+  if(mehr)pSenden();render();
+ },function(){});}
+
 
 function zeitJetzt(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 function anmelden(r,full){var g=st.reg[r.id],cls='btn '+(g?(g.bezahlt?'ok':'gold'):'gold')+(full?' full':'');
@@ -953,9 +992,9 @@ var STEPS=['Rennen','Reifen','Benzin','Box','Empfehlung','Anpassen','Final'];
 function compOf(k){return COMP.filter(function(c){return c[0]===k;})[0]||COMP[1];}
 function planDefault(){return {race:'bathurst',team:false,step:1,v:30,pitIn:30,pitTrack:12,
  comps:{SS:{on:true,life:8,t:59.0},S:{on:true,life:12,t:60.0},M:{on:true,life:18,t:60.8},HS:{on:true,life:24,t:61.2},H:{on:true,life:30,t:61.6}},own:null,ownS0:null,startMax:110,live:null,outlap:0,wkg:0,sparL:0,sparT:0};}
-function planLoad(){try{var x=JSON.parse(localStorage.getItem('r100plan3')||'null');if(x&&x.comps){x.step=x.step||1;x.outlap=0;if(x.startMax)x.startMax=Math.max(5,Math.round(x.startMax));if(x.ownS0!=null)x.ownS0=Math.round(x.ownS0);if(x.own)x.own.forEach(function(s){if(s.tank!=null)s.tank=Math.round(s.tank);});if(x.saved)Object.keys(x.saved).forEach(function(r){x.saved[r].outlap=0;});if(!x.startMax)x.startMax=110;if(x.ownS0===undefined)x.ownS0=null;return x;}}catch(e){}return planDefault();}
+function planLoad(){try{var x=JSON.parse(pLies('r100plan3')||'null');if(x&&x.comps){x.step=x.step||1;x.outlap=0;if(x.startMax)x.startMax=Math.max(5,Math.round(x.startMax));if(x.ownS0!=null)x.ownS0=Math.round(x.ownS0);if(x.own)x.own.forEach(function(s){if(s.tank!=null)s.tank=Math.round(s.tank);});if(x.saved)Object.keys(x.saved).forEach(function(r){x.saved[r].outlap=0;});if(!x.startMax)x.startMax=110;if(x.ownS0===undefined)x.ownS0=null;return x;}}catch(e){}return planDefault();}
 function wechsleRennen(neu){var P=st.plan;if(!neu||neu===P.race)return;P.saved=P.saved||{};P.saved[P.race]={comps:P.comps,v:P.v,pitIn:P.pitIn,pitTrack:P.pitTrack,own:P.own,ownS0:P.ownS0,startMax:P.startMax,outlap:P.outlap||0,wkg:P.wkg||0,sparL:P.sparL||0,sparT:P.sparT||0,erf:P.erf||null};P.live=null;var d=P.saved[neu]||planDefault();P.comps=JSON.parse(JSON.stringify(d.comps));P.v=d.v;P.pitIn=d.pitIn;P.pitTrack=d.pitTrack;P.own=d.own?JSON.parse(JSON.stringify(d.own)):null;P.ownS0=d.ownS0==null?null:d.ownS0;P.startMax=d.startMax||110;P.outlap=0;P.wkg=d.wkg||0;P.sparL=d.sparL||0;P.sparT=d.sparT||0;P.erf=d.erf?JSON.parse(JSON.stringify(d.erf)):null;P.race=neu;}
-function planSave(){try{localStorage.setItem('r100plan3',JSON.stringify(st.plan));}catch(e){}}
+function planSave(){try{localStorage.setItem(pKey('r100plan3'),JSON.stringify(st.plan));}catch(e){}pDirty();}
 // ---- Meine Strategien und Erfahrung (Roger 18.12.2026 15:24–15:26): Jedes gefahrene Rennen wird im Profil der Person gespeichert, die plant
 // (fährt ein 2er-Team, ist alles nur bei dem, der es auf seinem Handy eingibt). Es zählen nur die Rennen, die jemand wirklich fährt – egal wie viele.
 // Ohne Telemetrie: Werte aus dem Rennmodus plus 2 kurze freiwillige Fragen nach dem Rennen. Daraus schlägt der Planer Werte vor (Schritt 2 und 3)
@@ -964,10 +1003,10 @@ function planSave(){try{localStorage.setItem('r100plan3',JSON.stringify(st.plan)
 var HIST_BSP=[];   // keine Beispiel-Rennen in der echten App – nur eigene
 var R27ZU26={redbullring:'2026-rbr26',spa:'2026-spa26'};
 function histOk(x){return !!(x&&x.key&&x.plan&&x.ist&&Array.isArray(x.plan.st)&&Array.isArray(x.ist.st));}
-function histEigen(){try{var x=JSON.parse(localStorage.getItem('r100hist')||'[]');return Array.isArray(x)?x.filter(histOk):[];}catch(z){return [];}}
+function histEigen(){try{var x=JSON.parse(pLies('r100hist')||'[]');return Array.isArray(x)?x.filter(histOk):[];}catch(z){return [];}}
 function histAlle(){return histEigen().concat(HIST_BSP);}
-function histAdd(hx){var H=histEigen().filter(function(x){return x.key!==hx.key;});H.unshift(hx);try{localStorage.setItem('r100hist',JSON.stringify(H));}catch(z){}}
-function histSet(key,fn){var H=histEigen();H.forEach(function(x){if(x.key===key)fn(x);});try{localStorage.setItem('r100hist',JSON.stringify(H));}catch(z){}}
+function histAdd(hx){var H=histEigen().filter(function(x){return x.key!==hx.key;});H.unshift(hx);try{localStorage.setItem(pKey('r100hist'),JSON.stringify(H));}catch(z){}pDirty();}
+function histSet(key,fn){var H=histEigen();H.forEach(function(x){if(x.key===key)fn(x);});try{localStorage.setItem(pKey('r100hist'),JSON.stringify(H));}catch(z){}pDirty();}
 function mittel(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;}
 // Erfahrung = Durchschnitt aus allen gespeicherten Rennen: Verbrauch effektiv gegenüber geplant, Rundenzeit gegenüber Plan, wie lange die Reifen hielten.
 // Ein Wert, der in einem Rennen nicht erfasst wurde (z. B. Benzin nie nachgeführt), zählt dort nicht mit.
@@ -1769,8 +1808,8 @@ document.addEventListener('focusin',function(ev){var t=ev.target;if(t.getAttribu
 document.addEventListener('focusout',function(ev){var t=ev.target;if(t.removeAttribute)t.removeAttribute('data-frisch');});
 document.addEventListener('beforeinput',function(ev){var t=ev.target;if(!t.getAttribute||!t.getAttribute('data-tmask')||t.getAttribute('data-frisch')!=='1')return;t.removeAttribute('data-frisch');
  var it=ev.inputType||'';if(it.indexOf('insert')!==0&&it.indexOf('delete')!==0)return;ev.preventDefault();var v=it.indexOf('insert')===0?tMaske(ev.data||''):'';t.value=v;try{t.setSelectionRange(v.length,v.length);}catch(x){}});
-function start(){Z.rows={};Z.geladen=false;Z.busy=false;Z.dirty=false;st.plan=planLoad();st.reg=regLoad();zLaden();}
-return {view:view,home:homeBlock,titel:titel,start:start,st:st,reload:function(){st.reg=regLoad();zLaden();}};
+function start(){Z.rows={};Z.geladen=false;Z.busy=false;Z.dirty=false;PZ.busy=false;PZ.dirty=false;if(PZ.timer){clearTimeout(PZ.timer);PZ.timer=null;}pLies('r100hist');st.plan=planLoad();st.reg=regLoad();zLaden();pLaden();}
+return {view:view,home:homeBlock,titel:titel,start:start,st:st,reload:function(){st.reg=regLoad();zLaden();pLaden();},profil:{laden:pLaden,senden:pSenden}};
 })();
 
 
