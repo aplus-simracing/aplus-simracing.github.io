@@ -424,10 +424,10 @@ button.tc{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}b
 
 /* Unten: Reiter */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;pointer-events:none}
-.nav nav{pointer-events:auto;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(9,16,29,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+.nav nav{pointer-events:auto;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(6,1fr);background:rgba(9,16,29,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-.nav button{border:0;background:none;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.02em}
-.nav button svg{width:23px;height:23px}
+.nav button{border:0;background:none;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--dim);font-size:10px;font-weight:600;letter-spacing:0;white-space:nowrap;padding:0 2px;min-width:0}
+.nav button svg{width:22px;height:22px}
 .nav button.on{color:var(--blue2)}
 .nav button.on svg{filter:drop-shadow(0 0 6px rgba(0,178,231,.5))}
 
@@ -1860,6 +1860,7 @@ function first(n){return String(n||'').trim().split(/\s+/)[0]||n;}
 function badge(l,txt){return l?'<span class="badge b-'+e(l)+'">'+e(txt||l)+'</span>':'<span class="badge b-none">–</span>';}
 function licOf(avg){if(avg==null)return '';for(var i=0;i<THR.length;i++)if(avg>=THR[i][0])return THR[i][1];return '';}
 var IC={
+ r100:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V3"/><path d="M4 3h16v11H4"/><path fill="currentColor" stroke="none" d="M4 3h4v3.7H4zM12 3h4v3.7h-4zM8 6.7h4v3.6H8zM16 6.7h4v3.6h-4zM4 10.3h4V14H4zM12 10.3h4V14h-4z"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
  aw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2 4 2 4H5"/><path d="M9 4v8M13 4v8" stroke-width="1.4"/></svg>',
  times:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3"/><path d="M10 2h4"/><path d="M12 2v3"/></svg>',
@@ -2066,7 +2067,7 @@ function dialog(title,html,buttons){var d=$('#dlg');d.innerHTML='<div class="box
   d.onclick=function(ev){if(ev.target===d){d.hidden=true;return;}var b=ev.target.closest('[data-db]');if(!b)return;var x=buttons[+b.getAttribute('data-db')];d.hidden=true;if(x&&x.f)x.f();};}
 
 // ---------------------------------------------------------------- Navigation
-var TABS=[['home','Start'],['aw','AfterWork'],['times','Bestzeiten'],['chat','Chat'],['club','Club']];   // «Ich» oben rechts (Profilbild)
+var TABS=[['home','Start'],['aw','AfterWork'],['r100','Race 100'],['times','Bestzeiten'],['chat','Chat'],['club','Club']];   // «Ich» oben rechts (Profilbild); Race 100 seit 22.12.2026 (Roger)
 var SIDE=['notif','news','events','ev','admin','info','me','settings'];
 // Detailseiten haben oben «Zurück»; die 5 Reiter und ihre Unterreiter nicht.
 function isDetail(p){var a=String(p||'').split('/');return SIDE.indexOf(a[0])>=0||(a[0]==='aw'&&a[1]==='abend')||(a[0]==='times'&&(a[1]==='board'||a[1]==='strecke'||a[1]==='auto'))||(a[0]==='club'&&(a[1]==='tag'||a[1]==='chat'))||(a[0]==='chat'&&!!a[1])||(a[0]==='r100'&&a.length>2);}
@@ -2294,7 +2295,7 @@ function drawLogin(){
 // ---------------------------------------------------------------- Rahmen
 function header(){
   var p=st.path||'home',parts=p.split('/'),t='',sub='';
-  var titles={home:'Start',aw:'AfterWork',times:'Bestzeiten',chat:'Chat',club:'Club',me:'Ich',settings:'Einstellungen',notif:'Mitteilungen',news:'News',events:'Termine',ev:'Termin',admin:'Betreiber-Ansicht',info:REAL?'Über die App':'Über die Testversion'};
+  var titles={home:'Start',aw:'AfterWork',r100:'Race 100',times:'Bestzeiten',chat:'Chat',club:'Club',me:'Ich',settings:'Einstellungen',notif:'Mitteilungen',news:'News',events:'Termine',ev:'Termin',admin:'Betreiber-Ansicht',info:REAL?'Über die App':'Über die Testversion'};
   t=titles[parts[0]]||'A Plus SimRacing Lounge';
   if(p==='home'){t='A Plus SimRacing Lounge';sub=U?'Hoi '+first(ME.n):'Willkommen';}
   if(parts[0]==='aw'&&parts[1]==='abend')sub=wd(parts[2])+' '+dmy(parts[2]);
