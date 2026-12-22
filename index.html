@@ -609,6 +609,33 @@ textarea.inp{min-height:84px;resize:vertical;font-family:var(--body)}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4}
 .chk input{width:20px;height:20px;accent-color:#00B2E7;flex:0 0 auto;margin-top:1px}
 .chk a{color:var(--blue2);text-decoration:underline;cursor:pointer}
+/* Race 100 (App-Chat 22.12.2026) – Zusatzregeln 1:1 aus dem Muster des Hauptchats */
+:root{--viol:#A78BFA;--viol2:#7C5CE6;--violbg:rgba(167,139,250,.12)}
+.plan-card{border-color:var(--viol)!important;box-shadow:0 0 0 1px var(--violbg) inset}
+.btn.viol{background:var(--viol);border-color:var(--viol);color:#140b2e}
+main.viol .card{border-color:rgba(167,139,250,.55)}
+main.viol .seg button.on{box-shadow:inset 0 0 0 1px var(--viol)}
+main.viol .card.ende,.card.ende{border-color:#FF8C42;box-shadow:0 0 0 1px rgba(255,140,66,.25) inset}
+main.viol .card.ende.ok,.card.ende.ok{border-color:var(--green);box-shadow:0 0 0 1px rgba(63,212,122,.25) inset}
+.tag.orange{border-color:rgba(255,140,66,.8);color:#FF8C42}
+.tag.viol{border-color:rgba(167,139,250,.7);color:var(--viol)}
+.lt{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lt-r{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:9px 12px;border-top:1px solid var(--line);align-items:start}
+.lt-h{border-top:0;padding-top:10px;padding-bottom:4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lt-l{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;min-width:0}
+.lt-k{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:11px;color:#06101e;flex:0 0 auto}
+.lt-box{width:24px;height:24px;border-radius:50%;border:2px solid var(--blue);color:var(--blue2);display:grid;place-items:center;font-size:8px;font-weight:700;flex:0 0 auto}
+.lt-z{min-width:0}
+.lt-z b{display:block;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.lt-z>span{display:block;font-size:12.5px;color:var(--muted);line-height:1.25;margin-top:2px}
+.lt-nu{font-style:normal;font-weight:700;color:var(--gold)}
+.lt-leer{color:var(--muted)}
+.lt-ok b{color:var(--green)}
+.lt-jetzt b{color:var(--blue2)}
+.lt-neu b{color:var(--gold)}
+.lt-stop{background:rgba(0,178,231,.04)}
+.lt-cur{background:rgba(0,178,231,.12)}
+.lt-done .lt-l,.lt-done .lt-g{opacity:.55}
 </style>
 
 <div id="shell"><div id="app"><div class="login"><div class="hero"><img src="logo.png" alt="APlus SimRacing Events &amp; Lounge"><h2>A Plus SimRacing Lounge</h2><p class="muted">Lädt …</p></div></div></div></div>
@@ -619,6 +646,1118 @@ textarea.inp{min-height:84px;resize:vertical;font-family:var(--body)}
 <script defer src="lib/qrcode.min.js"></script>
 <script defer src="lib/d3-array.min.js"></script>
 <script defer src="lib/d3-geo.min.js"></script>
+<script>
+
+// Race 100 in der App – 1:1 nach dem Muster des Hauptchats (Race100_App_Muster.html, von Roger abgenommen 20.12.2026),
+// eingebaut vom App-Chat 22.12.2026. Rechenkern (Stint-Planer, Rennmodus) wörtlich übernommen – nicht umformulieren.
+var R100=(function(){
+'use strict';
+function APP(){return window.__r100App||{};}   // Brücke zur App (go, back, render, Konto, Zentrale)
+var WEB='https://www.simracing-events.ch/';
+var WD=['So','Mo','Di','Mi','Do','Fr','Sa'],MO=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+var IC={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
+ aw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2 4 2 4H5"/><path d="M9 4v8M13 4v8" stroke-width="1.4"/></svg>',
+ times:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3"/><path d="M10 2h4"/><path d="M12 2v3"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>',
+ club:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+ chev:'<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+ ext:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v6H4V5h6"/></svg>'
+};
+var TABS=[['home','Start'],['aw','AfterWork'],['times','Bestzeiten'],['chat','Chat'],['club','Club']];
+// Rennen 2027 (Homepage / Kalender der App, Stand 16.12.2026). Länge und Kurven aus dem Streckenalbum der Lounge (09_Bilder\\Streckenalbum).
+var R27=[
+ {id:'bathurst',d:'2027-02-17',n:'Bathurst',sub:'Mount Panorama',km:'6,213',ku:23,u:'events/race100-bathurst-2027-02-17/',lap:130},
+ {id:'silverstone',d:'2027-03-17',n:'Silverstone',sub:'Grand Prix',km:'5,891',ku:18,u:'events/race100-silverstone-2027-03-17/',lap:120},
+ {id:'redbullring',d:'2027-04-21',n:'Red Bull Ring',sub:'Grand Prix',km:'4,326',ku:10,u:'events/race100-red-bull-ring-2027-04-21/',lap:90},
+ {id:'mugello',d:'2027-05-19',n:'Mugello',sub:'Autodromo del Mugello',km:'5,245',ku:15,u:'events/race100-mugello-2027-05-19/',lap:107},
+ {id:'spa',d:'2027-06-16',n:'Spa-Francorchamps',sub:'Grand Prix',km:'7,004',ku:20,u:'events/race100-spa-2027-06-16/',lap:139},
+ {id:'nuerburgring',d:'2027-09-08',n:'Nürburgring GP',sub:'Grand Prix',km:'5,148',ku:16,u:'events/race100-nuerburgring-gp-2027-09-08/',lap:116},
+ {id:'hockenheim',d:'2027-10-06',n:'Hockenheimring',sub:'Grand Prix',km:'4,574',ku:13,u:'events/race100-hockenheimring-2027-10-06/',lap:101},
+ {id:'watkinsglen',d:'2027-11-03',n:'Watkins Glen',sub:'mit Boot',km:'5,47',ku:11,u:'events/race100-watkins-glen-2027-11-03/',lap:111}];
+// Livestream-Links 2027 (Roger 20.12.2026, Livestream-Kalender PDF; QR-Codes daraus nachgerechnet)
+var LIVE={"bathurst": "GESmHRyE3v0", "silverstone": "lEeUe1HBvQA", "redbullring": "Toz7FvfA7XY", "mugello": "BqdNj5FzKUQ", "spa": "8x302vRFPCE", "nuerburgring": "K2fywcmW02k", "hockenheim": "Nkkk9R1Zm30", "watkinsglen": "knFkwZ2YN00"};
+var LIVEQR={"bathurst": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABJklEQVR4Xq1VwY3DMAyjgv6pDbL/WN6AmoAHKf0U/RTC5REoAUzTEkmH8fHU9fkN/PCjIqKiMhFd/rLkexdbQELlKX/Y9hujApRUzC43GK8GLbCSD/yKBwDewBtih0EDFfc5mHLBI5SA3l3qcoEB2xblp/IKQyJo0rTMHQ+BltTnEawdj1lLSv3iDsOiux96GG16Kkj2cDGx7amJPgUha9lTNoRbXuISow8AuGcCeNXT9lzBBQd4cqX1YdAz9UhsxeMqOpDIaM9olUEvIh1OOIizy4+WxbiWavfu9DFmHcO1PFb6mFxHnCKyQG4y6AX3bLM6BApng3FNrgPGjciz4jE2rTiQbuOuHY8ZCgIF8Ox0OgJF52EHyE6niMjiMSK3d1T8w73/B/DlvlR+XgV+AAAAAElFTkSuQmCC", "silverstone": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABIElEQVR4Xq1V0W3EUAzCWQBvkP3Hyga8Caiw2pNO7cfJ6n2RRCH4Gbgy3n7ner8GPrhxqurgHACBn7zy+yu2CPB0B+44TgHNbmjgB9L/nPY8/eDpebblwI0WtOeggecBWAMXOkqNbwVA4IIDdrZBARq44ZAlMFoEUCsO06RkYRy74xBEGZBE73Rkklg1LOZShy1lHIo0V7OEQJklinbnceGOyzskbSwzB9y+dUQQ7o1P47HJfM51fR6pj9lq7LraS/kgoX2lZuN1mxmGsxivdEDIMCQTu21eYrIYPmQ7r0+vo+m7cbDr07SGDMejARuvXynzWY1R3dzspYQWU+lTyWfD8WMHodColdevKXOogDOduPHYBB5IVORdf9Q//O9/Abe7wtEXLtpyAAAAAElFTkSuQmCC", "redbullring": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABH0lEQVR4Xq2VQW7FQAhDTfX3nhvk/sfKDcwJqEykVl/dfFmdFYmUN2AMqcHb6a/3Z+CDF11V6KrG2fCDT/7eMiNcwNX3hhGjC7jF+3DDgPHaxFiAnhQDxvNJ/5YYMThoEBfKYcIonZ8y4DDIA+OzGDmKGBpC4FAkU4Y4sjFGGirLA9QMx2k4TvQQQYiSSUoZC1lhyawvkkwZwZKGfXFb3FWXk/njBZ0LB00cDCOfrpwEsAaZTNOxGNR4WJj6Q1YTlBmT9WXG9tyRlUKG54Vji8FjF/l0h9WK7sRktXgFjoCx27K+fFmQvsQeENlOhvMfublPMsHc7l7v44oOUEz26V7rjdyr7Z0x1hk3UNWcK2G8rKOuFuf5yQR61D/8978BXdDKWOduPF4AAAAASUVORK5CYII=", "mugello": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABKklEQVR4XqVVwYnEQAyTw/41HaT/srYDuQIdcuBguc/iS0JwAqOxZY1cxsfV1+c38MWPripUdR1M+MWSv7vYavkInXCH0QXcxfvNCRd5vCaxFnFaCbcYdLl0Bm6BcYEGyhA94QJjtp8iACRcYFy0jfsAxIQLDMiWLAfE4CaPF/o4RbjA0r3LQ8j+AJONN3nAJCUybQF3GPL0laKGmg2npkOlJQpe9RZZjZQEEVjVUo9/HJWI0kqnSA0Rl0hzlwckMFWEi9wLTl+43RRQRcSJFhiQx75G6Nxp7EKzG3zzoLtXfgqHz8g8r61ORxx2ONWuLy8YjW6owd75WM5+enoIFPje9OVp5cEzXnql02c2OF6oDJr3Th8xwnkY1a4wEF+nzMjsP+f299rM/R/trss6ZZExnQAAAABJRU5ErkJggg==", "spa": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABKklEQVR4Xq1VwW3EMAyjgv6pDbL/WNlAmoAFff0c+jmwdQBHCWBGokilhLe11/sz8MGLrSoUthon/ODI769Is9werMMMYwvAzX54wigPr2dnbmNFGF8+xyZ6OsW4QAE7GOqEQS3lz88P0w4DjIuSgMZNnDDBWGBBEXUXqiMMbPEu9ACsifg4XAwJcjRSwgfGNIBnAyOMEhbN58YDEJvwAbmQGd8GinoLWVgacYYOgt6WT1pb9lzaF5lVjEiLJMoDZsJGGWJ8BbV8ofTcKBUIdTSDMJLV5a5YJEkeGFegeVk3qwWSzIhlrsl0evxio/CkFNVynWHetWu/ZHPM3ncyzUV1R345M9lCXWfxl3+DB9CqCnfi29dcpycACDwJxmuOnd3FRH2pf/jvfwOJkK2l8KX9ywAAAABJRU5ErkJggg==", "nuerburgring": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABLElEQVR4Xq1VwYnEQAyTw/41HaT/stKBXIEOee9z7GcxFwhxAqPIsmyX8efq6+878MWHrqrucw4q4TdHPv9iCwSe9oRf/PYTowusR4cn4Q4DQBvt84Zf8QDAAuqX4QqDU5lbDyZcYJQOoF8OCRcYsKcw5kReYUgELZqWueVBk4aTkrXhcXWjhCbkm31vNIWTiXJHlRUPRISRNTlhp6kh2xQTaKXpBaNPP3d8Eruv/AGYskIi0QLjaqHfPj0MlwVGvftVzQZP81lgjJDk4ExOGwwblAyRee4wIMwwnO5dYVzx1hxOt2A3k2eYqxs4HWEWerziMaSqFhvPBgMSlK1Aaoq04DFHmojdjbs3PF5j0a7MIPBZ+TRdq8ywtAy46xdUnXaW3HtJLfSof9j7P6Azx+M1hEzCAAAAAElFTkSuQmCC", "hockenheim": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABJ0lEQVR4Xq2VQY7EQAgDi9Hc4Qf5/7PyA/MCr+hoD7OnEdo+dJxI7YAxdJiP1a/Pd/jiQ0cEXR3FgV8c+fuXN6Y7Fa4euOF40QERWXceuIrjrBTVGrTgOEcygfthW3GkQTedPnDB8SZA0DQHLjheaZsLruTADUdPDJAdVxC14siIC6jhCa30QEgaRVKWvdEDpy2cMqPIhuPd6tL4o0TuvM7JwPLxqle1ZVIQcuZEs8oFK33UkD3ybv0RN+gqsnLjD5Tp9KnubJs43qdTGpeu2XZxaFyRaTPbJo6pCKMm45FdLnjcIY8cU6JdHAwPTpB2/ngx7VKjKslujj1z/en9qFreDbM6uQO7V/PjsbZQ4QiunT9+m9aPrJt+IaJ6SjsPVv0S/3Dv/wDvULiNLLUklAAAAABJRU5ErkJggg==", "watkinsglen": "iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABKElEQVR4Xq1VS67DQAgzVfbmBrn/7eAEfvKkm3ZVWS+RIpJoGPyBKeHj2tfnO/DDh60q9Nb6UfXLku9dMNIMOJwn/GHb7xw16GGpxn96kjqepNNo8IRBHWfJYgboPAcF9t5sOEzqqGngcGE6gIRTyJeVecIkx2t3FzyEYNEJFuMg3t4QI39gNEPaZHIxCRbM26KnFDHL4TSCTCoZ1qGxJISElA/rKmIEWeAMC2Ekp1vEiI/Tr1zghm2yUR2ib4yhWN2gbx+D4vGHLRLkuFhQqQdYbTPx+rXaPXN5ClA0k59mNRIemRMsZ3ac7nfvZv54QRqUmbBfMz6wPcv2ODO7CadHSlt17fSN5ul7ru+twuCOzpdzuAm01SacHxfq8Sq5RG/CR/3Duf8H6TbF6aFImzIAAAAASUVORK5CYII="};
+// Tipps zur Strecke (recherchiert 17.12.2026, Quellen in der Zentrale: Plaene\Race100_Streckentipps_Quellen.md)
+var TIPS={"bathurst": [["Hell Corner (Kurve 1)", "Sie öffnet die lange Fahrt die Mountain Straight hinauf. Ein sauberer Ausgang bringt hier mehr als ein spätes Bremsen."], ["Griffins Bend", "Die Kurve hängt nach aussen ab. Nach der schnellen Mountain Straight lieber etwas früher bremsen."], ["Über den Berg (The Cutting bis McPhillamy Park)", "Oben folgt Kuppe auf Kuppe, oft blind und nach aussen hängend – links und rechts Mauern. Lieber ein Zehntel verschenken als in die Mauer: ein Unfall kostet das ganze Rennen."], ["Skyline und The Esses", "Bei Skyline kippt die Strecke steil nach unten in eine enge Rechtskurve. In den Esses siehst du kaum, was kommt – ruhig und präzise fahren."], ["The Dipper", "Steile, scharfe Linkskurve. Genau am richtigen Punkt einlenken – dann kommst du früh aufs Gas und die Mauer bleibt weit weg."], ["Forrest's Elbow", "Zählt doppelt: danach kommt die lange Conrod Straight. Vorsichtig bremsen – das rechte Vorderrad blockiert hier leicht – und früh, sauber aufs Gas."], ["Conrod Straight und The Chase", "Der schnellste Teil der Strecke, mit einer Kuppe in der Mitte. The Chase ist die grösste Bremszone: im Windschatten der Conrod Straight hast du hier die beste Chance zum Anbremsen."]], "silverstone": [["Village und The Loop", "Village zieht zu: von aussen anbremsen, spät zum Scheitel, nicht auf die hohen Wurst-Kerbs. In The Loop Geduld – der saubere Ausgang auf die Wellington Straight zählt."], ["Brooklands", "Harte Bremszone am Ende der Wellington Straight. Die Linkskurve zieht zu – später Scheitel, sonst trägt es dich nach aussen."], ["Copse", "Schnelle Rechtskurve: Speed mitnehmen, denn bis Maggotts folgt ein langes Stück. Mit zwei Rädern innerhalb der weissen Linie bleiben."], ["Maggotts – Becketts – Chapel", "Rhythmus statt Einzelkurven: die erste Links fast voll, für die Rechts nur kurz anbremsen. Opfere eine Kurve für die nächste – am Ende zählt der Ausgang aus Chapel."], ["Überrunden in Becketts", "Kommst du auf Langsamere auf, plane wo: am Ausgang von Chapel verlierst du am meisten. Lieber vorher oder auf der Hangar Straight vorbei."], ["Stowe", "Nach der Hangar Straight eine Chance zum Überholen. Den Scheitel unbedingt treffen, sonst schiebt das Auto über die Vorderräder nach aussen."], ["Vale und Club", "Harte, holprige Bremszone in die enge Links von Vale, gleich danach die lange Rechts von Club. Geduld beim Gas – Club öffnet sich erst spät."]], "redbullring": [["Kurve 1 (Niki Lauda)", "Bergauf spät bremsen, aber kontrolliert und früh aufs Gas – am steilen Hang drehen die Räder leicht durch. Zu spät gebremst trägt es dich über den Kerb."], ["Hinauf zu Kurve 3", "Kurve 2 ist ein schneller Linksknick, danach kommt der steilste Abschnitt der Strecke (12 % Steigung). Jeder km/h aus Kurve 1 zählt bis oben."], ["Kurve 3 (Remus)", "Langsamste Kurve und beste Stelle zum Überholen. Du bremst bergauf, die Räder blockieren leicht. Sauber raus – danach folgt die nächste lange Gerade."], ["Kurve 4", "Zweite gute Chance zum Überholen: schnell hinein in eine abfallende Rechtskurve, die nach aussen hängt. Sauber bremsen statt zu tief hineinstechen."], ["Kurven 5 und 6", "Kurve 5 bereitet nur die nächste vor. In Kurve 6 fällt die Strecke ab und der Scheitel kommt erst spät in Sicht – fast blind einlenken und Speed halten."], ["Kurven 7 und 8", "Kurve 7 führt zuerst in eine Senke, dann wieder bergauf – gefühlvoll Gas geben. In der schnellen Kurve 8 das Auto so stellen, dass es nicht zu weit hinaus trägt: der Kerb hört dort schnell auf."], ["Rindt und letzte Kurve", "In die Rindt-Kurve fährst du schnell und fast blind zum Ausgang – Streckenbegrenzung beachten. Die letzte Rechtskurve sauber treffen: wer neben der Linie ist, verliert Schwung für die Start-Ziel-Gerade."]], "mugello": [["San Donato (Kurve 1)", "Härteste Bremszone der Runde: du kommst mit Höchstgeschwindigkeit von der langen Geraden, das Anbremsen ist holprig. Der Scheitel liegt bergauf, darum kannst du spät bremsen. Im Windschatten ist das die eigentlich einzige echte Überholstelle der Runde."], ["Luco und Poggio Secco", "Die Einfahrt in Luco ist blind. Die Kerbs sind flach – du darfst sie nutzen."], ["Materassi und Borgo San Lorenzo", "Speed aus Poggio Secco mitnehmen in diese schnelle Schikane – hier zählt Schwung, nicht Bremsen."], ["Casanova und Savelli", "Schnell und bergab, fast voll, mit einer Senke ganz unten. Wer Casanova gut erwischt, kommt schnell durch Savelli – und genau das braucht es für die Arrabbiata."], ["Arrabbiata 1 und 2", "Zwei sehr schnelle Rechtskurven auf einer einzigen Linie. Arrabbiata 2 geht über eine Kuppe und ist blind – die richtige Linie ist schwer zu finden."], ["Scarperia, Palagio und Correntaio", "Blinde Einfahrt in Scarperia, dazwischen fällt die Strecke ab. Correntaio ist lang und bergab: hier blockieren die Vorderräder leicht und man verpasst den Scheitel."], ["Biondetti und Bucine", "Biondetti ist eine schnelle Schikane mit Vollgas. Bucine ist die wichtigste Kurve: lang, schnell, blinde Einfahrt und eine Senke am Scheitel – der Ausgang bestimmt die ganze Start-Ziel-Gerade."]], "spa": [["La Source", "Gerade und hart anbremsen, später Scheitel. Wichtig ist der Ausgang, denn danach bist du lange auf Vollgas. Den hohen Wurst-Kerb am Ausgang meiden. Eine der drei grossen Überholstellen."], ["Eau Rouge und Raidillon", "Rechts halten, Speed mitnehmen und nicht zu viel lenken – es geht über eine blinde Kuppe. Hier passieren die meisten Unfälle: ruhig bleiben."], ["Kemmel und Les Combes", "Von La Source bis Les Combes bist du lange voll – Windschatten nutzen. Les Combes ist eine harte Bremszone und die beste Stelle zum Überholen. Nicht zu stark einlenken."], ["Bruxelles", "Langsame Rechtskurve: früh genug bremsen und nicht zu früh aufs Gas, sonst schiebt das Auto nach aussen. Danach eine Linkskurve bergab – später Scheitel."], ["Pouhon", "Schnelles Doppel-Links bergab. Bremsen und Einlenken gleichzeitig. Zu langsam oder zu schnell hinein kostet beides den Ausgang – aussen wartet ein rutschiger Kerb."], ["Fagnes und Campus", "Fagnes ist eine schnelle Schikane – die Abfolge muss stimmen. In Campus (früher Stavelot) zählt der Ausgang mehr als die Einfahrt: danach geht es lange voll bis zur Bus Stop."], ["Blanchimont und Bus Stop", "Blanchimont voll, nahe am Innenkerb, ohne ihn zu berühren. Die Bus Stop ist eine langsame Schikane mit schwierigem Bremspunkt und blindem ersten Scheitel – die dritte grosse Überholstelle."]], "nuerburgring": [["Kurve 1", "Scharfe Rechtskurve bergab, leicht zu verbremsen: gerade anbremsen, später Scheitel. Etwas zu weit links kostet wenig – der Ausgang zählt."], ["AMG-Arena", "Bei der Einfahrt in die Arena kann man überholen. Drinnen Geduld am Gas: wer im mittleren Teil zu früh beschleunigt, verpasst die nächste Kurve. Mindestens zwei Räder innerhalb der weissen Linie."], ["Die zwei Kurven vor der Kehre", "Links bergab mit Überhöhung, danach rechts – die Überhöhung trägt dich. Zu viel Gas schiebt dich nach aussen, ein zu früher Scheitel macht den Ausgang eng."], ["Goodyear-Kehre (früher Dunlop-Kehre)", "Haarnadel bergab ohne klare Bremsmarke – leicht zu verbremsen. Links bleiben, früher erster Scheitel und gefühlvoll aufs Gas, damit die Räder nicht durchdrehen."], ["Michael-Schumacher-S", "Schnell und bergauf. Den Scheitelkerb nur streifen – wer drauffährt, bringt das Auto aus dem Gleichgewicht."], ["Nach dem Schumacher-S", "Die leichte Linkskurve bergauf nicht zu weit nehmen, sonst passt die folgende Rechtskurve bergab nicht. Dort kann man überholen, aber es ist riskant – kein Rad ins Kiesbett."], ["Veedol-Schikane und letzte Kurve", "Schnelle Links-Rechts-Schikane: früh einlenken, den Betonblock am linken Kerb meiden. Die letzte Rechtskurve hat keine Bremsmarke – spät runterschalten und sauber aufs Gas zur Ziellinie."]], "hockenheim": [["Nordkurve", "Schnelle Rechtskurve gleich nach Start und Ziel. Innen den Kerb nutzen, am Ausgang nicht neben die Strecke – und schnell geradestellen."], ["Rechtskurve vor der Parabolika", "Erste harte Bremszone. Bei der Einfahrt links bleiben – der Ausgang zählt, danach kommt die längste Gerade."], ["Parabolika", "Lange Linkskurve mit Vollgas. Innen bleiben, damit du die Bremszone der Spitzkehre gut triffst."], ["Spitzkehre", "Die beste Stelle zum Überholen. Früher bremsen, als es sich anfühlt – innen ist die bessere Linie. Den Aussenkerb am Ausgang meiden, dort ist wenig Grip."], ["Linkskurve nach der Spitzkehre", "Die grosse Auslaufzone verleitet zu spätem Bremsen. Zweite Chance zum Überholen – aber nur, wenn du nach der Spitzkehre ganz nah dran bist."], ["Sachskurve", "Die Kurve ist überhöht – du kannst mehr Speed mitnehmen, als du denkst. Den Innenkerb meiden, gleich danach folgt ein Links-Rechts."], ["Südkurve und Motodrom", "Im Motodrom ist die Bremsmarke schwer zu finden. Die letzte Kurve sauber nehmen – der schmale Ausgang endet abrupt, danach kommt die Start-Ziel-Gerade."]], "watkinsglen": [["The 90 (Kurve 1)", "Bergab hart bremsen – die Kurve hängt nach innen, das hilft. Etwas früher einlenken als bei einer flachen 90-Grad-Kurve. Nicht mit allen vier Rädern über den Ausgangskerb."], ["Esses", "Der schnellste Teil der Runde, mit einem GT3 fast voll. Oben auf der Kuppe wird es eng und rechts ist die Mauer nah – nebeneinander vorsichtig."], ["Back Straight", "Lange Vollgasfahrt – hier baust du den Windschatten für die Bus Stop auf. Für die Gerade links einordnen."], ["Bus Stop (Inner Loop)", "Harte Bremszone am Ende der Back Straight und die beste Stelle zum Überholen. Kerbs mit Gefühl – zu viel Kerb kostet Zeit und kann neben die Strecke führen."], ["Outer Loop", "Lange, überhöhte Rechtskurve, die enger wird. Geduldig zur Mitte, dann früher aufs Gas als gedacht."], ["Chute, Toe und Heel", "In die Chute fällt die Strecke ab: bremsend einlenken und nicht zu weit nach aussen – dort ist die Mauer. Im Toe steigt die Bremszone an, darum später bremsen. In den Heel bremst du bergab."], ["Kurven 9 bis 11", "Kurve 9 bergauf mit blinder Einfahrt: früher einlenken, später Scheitel. Kurven 10 und 11 sind zwei 90-Grad-Kurven nah beieinander – in 11 nur leicht bremsen und am Ausgang bis an die Mauer."]]};
+// Saison 2026 (Homepage, Meisterschaftsstand 2026, Stand 16.12.2026). Volle Rangliste im Muster bei Barcelona und Spa.
+var R26=[
+ {id:'barcelona',n:'Barcelona',w:'Habi Senior',img:'barcelona',res:[['Habi Senior',26],['RS Mobiliar Racing',22],['FACH AUTO TECH Esports',19],['Stalder MiMiMi Racing',17],['FatherSport',16],['Männerabend Racing',15],['MotherSport',14],['Grumpy Racing',13],['Rennclub Innerschweiz',12],['RazorsEdgeCH MiMiMi Racing',11],['Big Bull Racing',10],['SCAMORA SRT112',9],['Swiss RC Team',8],['Team Brandschutz',7],['Ducati Corse',6],['hb consulting',5]]},
+ {id:'suzuka',n:'Suzuka',w:'Männerabend Racing'},
+ {id:'rbr26',n:'Red Bull Ring',w:'FACH AUTO TECH Esports'},
+ {id:'brands',n:'Brands Hatch',w:'RS Mobiliar Racing'},
+ {id:'spa26',n:'Spa-Francorchamps',w:'RS Mobiliar Racing',img:'spa',res:[['RS Mobiliar Racing',26],['Habi Senior',22],['SCAMORA SRT112',19],['FatherSport',17],['AMNEZIA Racing',16],['Grumpy Racing',15],['Swiss RC Team',14],['Stalder MiMiMi Racing',13],['MotherSport',12],['SQ-Racing',11],['Backseat Action',10],['Rookies MiMiMi-Racing',9],['Ecoparts',8],['autogalerie jona ag',7],['CRP',6],['Zero Prep Racing',5],['Zimmerli Racing',4],['Sauber Racing',3],['hb consulting',2]]},
+ {id:'zandvoort',n:'Zandvoort',w:'RS Mobiliar Racing'},
+ {id:'monza',n:'Monza',w:'RS Mobiliar Racing'},
+ {id:'bahrain',n:'Bahrain',w:'Habi Senior'}];
+var M26=[['RS Mobiliar Racing',[22,22,19,26,26,26,26,19],186],['Habi Senior',[26,19,0,19,22,22,22,26],156],['FatherSport',[16,14,13,13,17,10,19,15],117],['SCAMORA SRT112',[9,12,22,17,19,13,7,16],115],
+ ['Stalder MiMiMi Racing',[17,16,15,11,13,15,14,13],114],['Grumpy Racing',[13,17,16,16,15,16,11,3],107],['Swiss RC Team',[8,9,12,14,14,7,10,14],88],['FACH AUTO TECH Esports',[19,2,26,0,0,19,15,0],81],
+ ['Männerabend Racing',[15,26,17,0,0,9,6,0],73],['RazorsEdgeCH MiMiMi Racing',[11,10,0,15,0,0,16,17],69]];
+var st={path:'r100/rennen',stack:[],plan:null,msg:''};
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmtD(s){var d=pd(s);return WD[d.getUTCDay()]+' '+('0'+d.getUTCDate()).slice(-2)+'.'+('0'+(d.getUTCMonth()+1)).slice(-2)+'.'+d.getUTCFullYear();}
+function pd(s){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));}
+function dmy(s){var d=pd(s);return ('0'+d.getUTCDate()).slice(-2)+'.'+('0'+(d.getUTCMonth()+1)).slice(-2)+'.'+d.getUTCFullYear();}
+function race(id){return R27.filter(function(r){return r.id===id;})[0];}
+function heuteIso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function naechstes(){var h=heuteIso();return R27.filter(function(r){return r.d>=h;})[0]||R27[R27.length-1];}
+function res26(id){return R26.filter(function(r){return r.id===id;})[0];}
+function albumImg(id,n){return '<button data-zoom="img/album_'+id+'.jpg" aria-label="Streckenbild '+e(n)+' gross anzeigen" style="border:0;padding:0;background:none;display:block;width:calc(100% + 32px);max-width:none;margin:-14px -16px 0;position:relative"><img src="img/album_'+id+'.jpg" alt="Streckenalbum '+e(n)+'" style="width:100%;max-width:none;aspect-ratio:16/9;object-fit:cover;display:block"><span class="tag blue" style="position:absolute;right:10px;bottom:10px;background:rgba(7,13,24,.85)">Antippen = gross</span></button>';}
+function dateBox(s){var d=pd(s);return '<div class="date"><span>'+WD[d.getUTCDay()]+'</span><b>'+d.getUTCDate()+'</b><span>'+MO[d.getUTCMonth()]+'</span></div>';}
+// ---- Anmeldung in der App (Roger 16.12.2026 22:00): wer die App hat, meldet sich hier an (Vorname/E-Mail kommen aus dem App-Konto).
+// Platz gesichert erst mit dem Ticket im Online-Shop (e-guma, Seite «Race 100»: alle 8 Rennen 2027, Startgebühr CHF 100.– pro Rennen). Muster: Daten bleiben nur auf diesem Handy.
+// Link für die Anmeldungen: Roger 18.12.2026 16:09
+var SHOP='https://shop.e-guma.ch/simracing/de/events/race-100-1229565';
+var ICH={get name(){try{var m=APP().me();return (m&&m.n)||'';}catch(x){return '';}},get mail(){try{var u=APP().ls('user');return (u&&u.mail)||'';}catch(x){return '';}}};   // aus dem App-Konto
+var AUTOS=['Aston Martin Vantage GT3','Audi R8 LMS GT3','BMW M4 GT3','Ferrari 296 GT3','Lamborghini Huracán GT3','McLaren 720S GT3','Mercedes-AMG GT3','Porsche 911 GT3 R'];
+function regKey(){try{return 'r100reg-'+(APP().u()||'gast');}catch(x){return 'r100reg';}}
+function regLoad(){try{return JSON.parse(localStorage.getItem(regKey())||'{}')||{};}catch(x){return {};}}
+function regSave(){try{localStorage.setItem(regKey(),JSON.stringify(st.reg));}catch(x){}zSync();}
+
+// ---- Anmeldungen in die Zentrale (Tabelle km_r100, App-Chat 22.12.2026): das TimeTool holt sie dort ab (Reiter «Race 100»)
+// und setzt dort «bezahlt» / «Warteliste». Die App hält eine Kopie auf dem Handy; bei jedem Öffnen wird die Zentrale gelesen.
+var Z={rows:{},geladen:false,dirty:false,busy:false};
+function zSB(){try{var A=APP();return A.sb&&A.u()&&A.chat().mode==='sb'?A.sb():null;}catch(x){return null;}}
+function zT(q){try{return APP().sbT?APP().sbT(q):q;}catch(x){return q;}}
+function zZeit(iso){var d=iso?new Date(iso):new Date();if(isNaN(d))d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function zFelder(g){return {art:g.art==='team'?'team':'einzel',team:String(g.team||''),f2:String(g.f2||''),auto:String(g.auto||''),bem:String(g.bem||''),saison:!!g.saison};}
+function zGleich(a,b){return a.art===b.art&&a.team===b.team&&a.f2===b.f2&&a.auto===b.auto&&a.bem===b.bem&&!!a.saison===!!b.saison;}
+function zEintrag(r){return {art:r.art==='team'?'team':'einzel',team:r.team||'',f2:r.f2||'',auto:r.auto||'',bem:r.bem||'',zeit:zZeit(r.erstellt),bezahlt:r.status==='bezahlt',warte:r.status==='warte',saison:!!r.saison,zid:r.id};}
+function zLaden(){var sb=zSB();if(!sb)return;
+ Promise.resolve(zT(sb.from('km_r100').select('id,fahrer,race,art,team,f2,auto,bem,saison,status,erstellt').eq('fahrer',APP().u()).is('abgemeldet',null))).then(function(r){
+  if(!r||r.error)return;
+  var rows={};(r.data||[]).forEach(function(x){if(x&&x.race)rows[x.race]=x;});Z.rows=rows;Z.geladen=true;
+  var alt=st.reg||{},neu={};
+  Object.keys(rows).forEach(function(k){neu[k]=zEintrag(rows[k]);});
+  Object.keys(alt).forEach(function(k){var g=alt[k];if(g&&!g.zid&&!rows[k])neu[k]=g;});   // auf dem Handy angemeldet, aber noch nie übermittelt → nochmals senden
+  st.reg=neu;try{localStorage.setItem(regKey(),JSON.stringify(st.reg));}catch(x){}
+  zSync();render();
+ },function(){});}
+function zSync(){var sb=zSB();if(!sb||!Z.geladen||Z.busy)return;var jobs=[],reg=st.reg||{};
+ Object.keys(reg).forEach(function(k){var g=reg[k];if(!g)return;var f=zFelder(g),row=Z.rows[k];
+  if(!row){jobs.push(function(){var o={fahrer:APP().u(),race:k,art:f.art,team:f.team,f2:f.f2,auto:f.auto,bem:f.bem,saison:f.saison};return zT(sb.from('km_r100').insert(o).select('id,race,erstellt,status'));});}
+  else if(!zGleich(f,zEintrag(row)))jobs.push(function(){return zT(sb.from('km_r100').update({art:f.art,team:f.team,f2:f.f2,auto:f.auto,bem:f.bem,saison:f.saison}).eq('id',row.id).select('id,race,erstellt,status'));});});
+ Object.keys(Z.rows).forEach(function(k){if(!reg[k])jobs.push(function(){return zT(sb.from('km_r100').update({abgemeldet:new Date().toISOString()}).eq('id',Z.rows[k].id).select('id,race'));});});
+ if(!jobs.length)return;Z.busy=true;var fehler=false;
+ (function lauf(i){if(i>=jobs.length){Z.busy=false;if(fehler){st.msg='Die Anmeldung ist auf dem Handy gespeichert, konnte aber nicht an die Lounge übermittelt werden (keine Verbindung). Beim nächsten Öffnen versuchen wir es nochmals.';}zLaden2();return;}
+  Promise.resolve(jobs[i]()).then(function(r){if(!r||r.error)fehler=true;lauf(i+1);},function(){fehler=true;lauf(i+1);});})(0);}
+function zLaden2(){var sb=zSB();if(!sb)return;   // nach dem Senden: Zentrale nochmals lesen (ids, Zeit, Status) – ohne erneutes Senden
+ Promise.resolve(zT(sb.from('km_r100').select('id,fahrer,race,art,team,f2,auto,bem,saison,status,erstellt').eq('fahrer',APP().u()).is('abgemeldet',null))).then(function(r){
+  if(!r||r.error)return;var rows={};(r.data||[]).forEach(function(x){if(x&&x.race)rows[x.race]=x;});Z.rows=rows;
+  Object.keys(rows).forEach(function(k){var g=st.reg[k];if(g&&!g.zid){var z=zEintrag(rows[k]);g.zid=z.zid;g.zeit=z.zeit;g.bezahlt=z.bezahlt;g.warte=z.warte;}});
+  try{localStorage.setItem(regKey(),JSON.stringify(st.reg));}catch(x){}render();},function(){});}
+
+function zeitJetzt(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function anmelden(r,full){var g=st.reg[r.id],cls='btn '+(g?(g.bezahlt?'ok':'gold'):'gold')+(full?' full':'');
+ return '<button class="'+cls+'" data-go="r100/anmelden/'+r.id+'">'+(!g?'Jetzt anmelden':g.bezahlt?'✓ Angemeldet · bezahlt':'Angemeldet · Ticket offen')+'</button>';}
+function regTag(r){var g=st.reg[r.id];return g?(g.bezahlt?'<span class="tag green">Bezahlt</span>':'<span class="tag gold">Ticket offen</span>'):'';}
+function inp(id,val,ph,lbl){return '<label style="display:flex;flex-direction:column;gap:6px"><b>'+lbl+'</b><input data-rf="'+id+'" value="'+e(val||'')+'" placeholder="'+e(ph)+'" autocomplete="off" style="background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:11px 12px;color:#fff;font-size:16px"></label>';}
+function vAnmelden(id){
+ if(id==='saison')return vSaison();
+ var r=race(id);if(!r)return '<div class="empty">Rennen nicht gefunden.</div>';
+ var g=st.reg[r.id],h='';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="evc">'+dateBox(r.d)+'<div class="grow"><b style="font-size:17px">Race100 '+e(r.n)+'</b><div class="note">'+e(r.sub)+' · GT3 · 17:30–21:30</div></div></div></div>';
+ if(g&&!st.regEdit)return h+regStatus(r,g);
+ var d=st.regDraft=st.regDraft&&st.regDraft.id===r.id?st.regDraft:(g?JSON.parse(JSON.stringify(g)):{art:'einzel',team:letzterTeam(),f2:'',auto:'',bem:''});d.id=r.id;
+ h+=regForm(d);
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:rgba(255,190,50,.55)"><b>Platz sichern mit dem Ticket</b><span class="note">Startgeld CHF 100.– pro Rennen. Nach dem Senden kaufst du das Ticket im Online-Shop – damit ist dein Platz gesichert.</span></div>';
+ if(st.regFehler)h+='<div class="card" role="alert" style="border-color:rgba(255,77,77,.7)">'+e(st.regFehler)+'</div>';
+ h+='<button class="btn pri full" data-reg="send">'+(g?'Änderung senden':'Anmeldung senden')+'</button>';
+ if(g)h+='<button class="btn full" data-reg="abbrechen">Abbrechen</button>';
+ return h;
+}
+function regForm(d){var h='';
+ h+='<section class="sec"><div class="sh"><h2>Du</h2><span class="note">aus deinem App-Konto</span></div><div class="list"><div class="li"><span class="s" style="width:64px;flex:0 0 auto">Name</span><span class="grow t">'+e(ICH.name)+'</span></div><div class="li"><span class="s" style="width:64px;flex:0 0 auto">E-Mail</span><span class="grow t ell">'+e(ICH.mail)+'</span></div></div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Wir fahren</h2></div><div class="seg"><button class="'+(d.art==='einzel'?'on':'')+'" data-reg="art:einzel">Einzelfahrer</button><button class="'+(d.art==='team'?'on':'')+'" data-reg="art:team">2er-Team</button></div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Team</h2></div><div class="card" style="display:flex;flex-direction:column;gap:12px">'
+  +inp('team',d.team,'z. B. Hugentobler Racing','Teamname')
+  +'<span class="note" style="margin-top:-6px">So steht ihr in der Rangliste und in der Meisterschaft – bitte bei jedem Rennen gleich schreiben.</span>'
+  +(d.art==='team'?inp('f2',d.f2,'Vorname Name – geht auch später','Fahrer 2')+'<span class="note" style="margin-top:-6px">Ein Team hat höchstens 2 Fahrer.</span>':'')+'</div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Auto</h2><span class="tag blue">Beispiel-Liste</span></div><div class="list">'+AUTOS.map(function(a){var on=d.auto===a;return '<button class="li" data-auto="'+e(a)+'" aria-pressed="'+on+'"'+(on?' style="background:rgba(0,178,231,.12)"':'')+'><span style="width:22px;height:22px;border-radius:50%;border:2px solid '+(on?'var(--blue)':'var(--line2)')+';display:grid;place-items:center;flex:0 0 auto">'+(on?'<span style="width:10px;height:10px;border-radius:50%;background:var(--blue)"></span>':'')+'</span><span class="grow t">'+e(a)+'</span></button>';}).join('')+'</div><p class="note" style="margin:8px 2px 0">Welche Autos es pro Rennen gibt, legt die Lounge im TimeTool fest.</p></section>';
+ h+='<section class="sec"><div class="sh"><h2>Bemerkung</h2><span class="note">freiwillig</span></div><textarea data-rf="bem" rows="2" placeholder="z. B. «wir kommen erst um 18 Uhr»" style="width:100%;background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:11px 12px;color:#fff;font-size:16px;font-family:inherit">'+e(d.bem||'')+'</textarea></section>';
+ return h;}
+// ---- Anmeldung für die ganze Saison (Roger 18.12.2026 16:34): bis und mit 16.02.2027 – ab dem 17.02. (1. Rennen) verschwindet die Möglichkeit.
+// Einmal anmelden = für alle 8 Rennen angemeldet; bezahlt wird im gleichen Shop (dort alle Rennen wählen und auf einmal bezahlen).
+var SAISON_BIS=new Date(2027,1,17);
+function saisonOffen(){return new Date()<SAISON_BIS;}
+function saisonRennen(){return R27.filter(function(r){var g=st.reg[r.id];return g&&g.saison;});}
+function saisonKarte(){
+ if(!saisonOffen())return '';
+ var S=st.reg.saison,sr=saisonRennen(),bez=sr.filter(function(r){return st.reg[r.id].bezahlt;}).length,h='';
+ h+='<section class="sec"><div class="sh"><h2>Ganze Saison 2027</h2><span class="tag gold">bis 16.02.</span></div><div class="card" style="display:flex;flex-direction:column;gap:10px;border-color:rgba(255,190,50,.6)">';
+ if(S)h+='<b>✓ Du bist für die ganze Saison angemeldet</b><span class="note" style="margin-top:-6px">'+sr.length+' Rennen · '+bez+' von '+sr.length+' bezahlt</span><button class="btn full" data-go="r100/anmelden/saison">Ansehen</button>';
+ else h+='<span>Einmal anmelden – und du bist bei allen 8 Rennen dabei. Im Shop wählst du alle Rennen und bezahlst auf einmal (8&nbsp;×&nbsp;CHF&nbsp;100.–).</span><button class="btn gold full" data-go="r100/anmelden/saison">Für die ganze Saison anmelden</button>';
+ h+='</div></section>';
+ return h;}
+function vSaison(){var S=st.reg.saison,h='',schon=R27.filter(function(r){var g=st.reg[r.id];return g&&!g.saison;});
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:17px">Race100 · ganze Saison 2027</b><div class="note" style="margin-top:-4px">8 Rennen · immer Mittwoch · 17:30–21:30 · GT3</div><div style="display:flex;flex-wrap:wrap;gap:6px">'
+  +R27.map(function(r){var g=st.reg[r.id];return '<span class="tag'+(g?(g.bezahlt?' green':' gold'):'')+'" style="text-transform:none">'+dmy(r.d).slice(0,6)+' '+e(r.id==='spa'?'Spa':r.n)+'</span>';}).join('')+'</div></div>';
+ if(S&&!st.regEdit)return h+saisonStatus();
+ if(!saisonOffen()&&!S)return h+'<div class="card">Die Anmeldung für die ganze Saison ist seit dem 17.02.2027 geschlossen. Du kannst dich weiter für einzelne Rennen anmelden.</div>';
+ var d=st.regDraft=st.regDraft&&st.regDraft.id==='saison'?st.regDraft:(S?JSON.parse(JSON.stringify(S)):{art:'einzel',team:letzterTeam(),f2:'',auto:'',bem:''});d.id='saison';
+ var n=S?saisonRennen().length:R27.length-schon.length;
+ if(!S&&!n)return h+'<div class="card">Du bist schon für alle 8 Rennen einzeln angemeldet.</div>';
+ h+=regForm(d);
+ if(schon.length&&!S)h+='<div class="card note">Für '+e(schon.map(function(r){return r.n;}).join(', '))+' bist du schon angemeldet – das bleibt so. Neu dazu kommen '+n+' Rennen.</div>';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:rgba(255,190,50,.55)"><b>Platz sichern mit den Tickets</b><span class="note">CHF 100.– pro Rennen, für '+n+' Rennen also CHF '+n*100+'.–. Nach dem Senden wählst du im Online-Shop alle Rennen und bezahlst auf einmal. Team und Auto gelten für alle Rennen – ändern kannst du später pro Rennen.</span></div>';
+ if(st.regFehler)h+='<div class="card" role="alert" style="border-color:rgba(255,77,77,.7)">'+e(st.regFehler)+'</div>';
+ h+='<button class="btn pri full" data-reg="send">'+(S?'Änderung senden':'Für alle '+n+' Rennen anmelden')+'</button>';
+ if(S)h+='<button class="btn full" data-reg="abbrechen">Abbrechen</button>';
+ return h;}
+function saisonStatus(){var S=st.reg.saison,sr=saisonRennen(),offen=sr.filter(function(r){return !st.reg[r.id].bezahlt;}),h='';
+ if(!sr.length)return '<div class="card">Deine Saison-Rennen sind jetzt einzeln angemeldet – du findest sie bei jedem Rennen.</div>';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:14px;border-color:'+(offen.length?'rgba(255,190,50,.6)':'rgba(63,212,122,.7)')+'">'
+  +'<b style="font-family:var(--disp);font-size:22px">'+(offen.length?'Danke für deine Anmeldung für die ganze Saison!':'Deine Plätze sind gesichert!')+'</b>'
+  +(offen.length?'<p style="margin:-6px 0 0">Mit dem Ticketkauf ist dein Platz bei jedem Rennen gesichert.</p>':'')
+  +schritt(1,'Angemeldet für '+sr.length+' Rennen',S.zeit,'ok')
+  +schritt(2,offen.length?'Tickets kaufen':'Tickets bezahlt',offen.length?offen.length+' × CHF 100.– = CHF '+offen.length*100+'.– im Online-Shop':'Zahlung ist bei der Lounge angekommen',offen.length?'now':'ok')
+  +schritt(3,'Plätze gesichert',offen.length?(sr.length-offen.length)+' von '+sr.length+' bezahlt':'Wir sehen uns am '+dmy(sr[0].d)+' um 17:30',offen.length?'':'ok')
+  +(offen.length?'<a class="btn gold full" href="'+e(SHOP)+'" target="_blank" rel="noopener">Tickets kaufen · CHF '+offen.length*100+'.– '+IC.ext+'</a><span class="note" style="margin-top:-6px">Im Shop bei '+(offen.length===R27.length?'allen 8 Rennen':'diesen '+offen.length+' Rennen (Liste unten)')+' je 1 Ticket wählen und auf einmal bezahlen.</span>':'')+'</div>';
+ h+='<section class="sec"><div class="sh"><h2>Deine Rennen</h2><span class="note">'+(sr.length-offen.length)+' von '+sr.length+' bezahlt</span></div><div class="list">'+sr.map(function(r){var g=st.reg[r.id];return '<button class="li" data-go="r100/anmelden/'+r.id+'"><span class="grow t">'+dmy(r.d).slice(0,6)+' · '+e(r.n)+'</span>'+(g.bezahlt?'<span class="tag green">Bezahlt</span>':'<span class="tag gold">Ticket offen</span>')+IC.chev+'</button>';}).join('')+'</div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Deine Anmeldung</h2>'+(offen.length?'<a href="#" data-reg="edit">Ändern</a>':'')+'</div><div class="list">'+[['Team',S.team],['Fahrer',ICH.name+(S.art==='team'?' · '+(S.f2||'Fahrer 2 noch offen'):'')],['Auto',S.auto],['Bemerkung',S.bem||'–']].map(function(x){return '<div class="li"><span class="s" style="width:84px;flex:0 0 auto">'+x[0]+'</span><span class="grow t">'+e(x[1])+'</span></div>';}).join('')+'</div>'+(offen.length?'<p class="note" style="margin:8px 2px 0">«Ändern» gilt für alle Rennen, die noch nicht bezahlt sind.</p>':'')+'</section>';
+ if(offen.length)h+=st.regAb?'<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Wirklich abmelden?</b><span class="note">Gilt für alle '+offen.length+' Rennen, die noch nicht bezahlt sind.</span><div class="row" style="gap:8px"><button class="btn grow" data-reg="abNein">Nein</button><button class="btn grow" data-reg="abJa" style="border-color:rgba(255,77,77,.7);color:var(--red)">Ja, abmelden</button></div></div>':'<button class="btn full" data-reg="ab">Abmelden</button>';
+ else h+='<p class="note" style="margin:0">Änderungen nach der Zahlung bitte direkt an die Lounge (Theke oder info@simracing-events.ch).</p>';
+ return h;}
+function saisonAct(c){
+ if(c==='send'){var d=st.regDraft;d.team=String(d.team||'').trim();d.f2=String(d.f2||'').trim();
+  if(!d.team){st.regFehler='Bitte einen Teamnamen eingeben.';render();return;}
+  if(!d.auto){st.regFehler='Bitte ein Auto wählen.';render();return;}
+  var alt=st.reg.saison,S={art:d.art,team:d.team,f2:d.art==='team'?d.f2:'',auto:d.auto,bem:String(d.bem||'').trim(),zeit:alt?alt.zeit:zeitJetzt()};st.reg.saison=S;
+  R27.forEach(function(r){var g=st.reg[r.id];
+   if(!g&&!alt)st.reg[r.id]={art:S.art,team:S.team,f2:S.f2,auto:S.auto,bem:S.bem,zeit:S.zeit,bezahlt:false,saison:true};
+   else if(g&&g.saison&&!g.bezahlt){g.art=S.art;g.team=S.team;g.f2=S.f2;g.auto=S.auto;g.bem=S.bem;}});
+  st.regDraft=null;st.regEdit=false;st.regFehler='';regSave();render();window.scrollTo(0,0);return;}
+ if(c==='abJa'){saisonRennen().forEach(function(r){if(!st.reg[r.id].bezahlt)delete st.reg[r.id];else st.reg[r.id].saison=false;});delete st.reg.saison;st.regAb=false;regSave();render();window.scrollTo(0,0);return;}
+ return false;}
+function schritt(n,txt,sub,state){var c=state==='ok'?'var(--green)':state==='now'?'var(--gold)':'var(--line2)';
+ return '<div class="row" style="gap:12px;align-items:flex-start"><span style="width:28px;height:28px;border-radius:50%;border:2px solid '+c+';'+(state==='ok'?'background:var(--green);color:#04121C;':'color:'+c+';')+'display:grid;place-items:center;font-family:var(--disp);font-weight:700;flex:0 0 auto">'+(state==='ok'?'✓':n)+'</span><span><b style="display:block">'+txt+'</b>'+(sub?'<span class="note">'+sub+'</span>':'')+'</span></div>';}
+function regStatus(r,g){var h='';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:14px;border-color:'+(g.bezahlt?'rgba(63,212,122,.7)':'rgba(255,190,50,.6)')+'">'
+  +'<b style="font-family:var(--disp);font-size:22px">'+(g.bezahlt?'Dein Platz ist gesichert!':'Danke für deine Anmeldung!')+'</b>'
+  +(g.bezahlt?'':'<p style="margin:-6px 0 0">Mit dem Ticketkauf für das Rennen ist dein Platz gesichert.</p>')
+  +(g.saison?'<span class="tag gold" style="align-self:flex-start;margin-top:-6px">Teil deiner Saison-Anmeldung</span>':'')
+  +schritt(1,'Angemeldet',g.zeit,'ok')
+  +schritt(2,g.bezahlt?'Ticket bezahlt':'Ticket kaufen',g.bezahlt?'Zahlung ist bei der Lounge angekommen':'CHF 100.– pro Rennen im Online-Shop',g.bezahlt?'ok':'now')
+  +schritt(3,'Platz gesichert',g.bezahlt?'Wir sehen uns am '+dmy(r.d)+' um 17:30':'sobald das Ticket gekauft ist',g.bezahlt?'ok':'')
+  +(g.bezahlt?'':'<a class="btn gold full" href="'+e(SHOP)+'" target="_blank" rel="noopener">Ticket kaufen · CHF 100.– '+IC.ext+'</a><span class="note" style="margin-top:-6px">Im Shop bei «'+dmy(r.d)+' 17:30 | '+e(r.id==='spa'?'Spa':r.n)+'» 1 Ticket wählen.</span>')+'</div>';
+ h+='<section class="sec"><div class="sh"><h2>Deine Anmeldung</h2>'+(g.bezahlt?'':'<a href="#" data-reg="edit">Ändern</a>')+'</div><div class="list">'+[['Team',g.team],['Fahrer',ICH.name+(g.art==='team'?' · '+(g.f2||'Fahrer 2 noch offen'):'')],['Auto',g.auto],['Bemerkung',g.bem||'–']].map(function(x){return '<div class="li"><span class="s" style="width:84px;flex:0 0 auto">'+x[0]+'</span><span class="grow t">'+e(x[1])+'</span></div>';}).join('')+'</div></section>';
+ if(!g.bezahlt){h+=st.regAb?'<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Wirklich abmelden?</b><div class="row" style="gap:8px"><button class="btn grow" data-reg="abNein">Nein</button><button class="btn grow" data-reg="abJa" style="border-color:rgba(255,77,77,.7);color:var(--red)">Ja, abmelden</button></div></div>':'<button class="btn full" data-reg="ab">Abmelden</button>';}
+ else h+='<p class="note" style="margin:0">Änderungen nach der Zahlung bitte direkt an die Lounge (Theke oder info@simracing-events.ch).</p>';
+ return h;
+}
+function letzterTeam(){var t='';Object.keys(st.reg).forEach(function(k){if(st.reg[k]&&st.reg[k].team)t=st.reg[k].team;});return t;}
+function regAct(c){var id=st.path.split('/')[2],q=c.split(':');
+ if(q[0]==='art'){st.regDraft.art=q[1];render();return;}
+ if(id==='saison'&&saisonAct(c)!==false)return;
+ if(c==='send'){var d=st.regDraft;d.team=String(d.team||'').trim();d.f2=String(d.f2||'').trim();
+  if(!d.team){st.regFehler='Bitte einen Teamnamen eingeben.';render();return;}
+  if(!d.auto){st.regFehler='Bitte ein Auto wählen.';render();return;}
+  var alt=st.reg[id];st.reg[id]={art:d.art,team:d.team,f2:d.art==='team'?d.f2:'',auto:d.auto,bem:String(d.bem||'').trim(),zeit:alt?alt.zeit:zeitJetzt(),bezahlt:alt?!!alt.bezahlt:false};
+  st.regDraft=null;st.regEdit=false;st.regFehler='';regSave();render();window.scrollTo(0,0);return;}
+ if(c==='edit'){st.regEdit=true;st.regDraft=null;render();window.scrollTo(0,0);return;}
+ if(c==='abbrechen'){st.regEdit=false;st.regDraft=null;st.regFehler='';render();return;}
+ if(c==='ab'){st.regAb=true;render();return;}
+ if(c==='abNein'){st.regAb=false;render();return;}
+ if(c==='abJa'){delete st.reg[id];st.regAb=false;regSave();render();window.scrollTo(0,0);return;}
+}
+function seg(sub){return '<div class="seg" role="tablist">'+[['rennen','Rennen'],['wertung','Meisterschaft'],['planer','Planer'],['live','Live'],['infos','Infos']].map(function(x){return '<button data-go="r100/'+x[0]+'" class="'+(sub===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>';}
+
+function tippsHtml(tips){return tips.map(function(t,k){return '<div class="row" style="align-items:flex-start;gap:10px'+(k?';border-top:1px solid var(--line);padding-top:12px':'')+'"><span style="width:26px;height:26px;border-radius:8px;background:var(--blue);color:#04121C;display:grid;place-items:center;font-family:var(--disp);font-weight:700;flex:0 0 auto">'+(k+1)+'</span><span><b style="display:block">'+e(t[0])+'</b><span class="note">'+e(t[1])+'</span></span></div>';}).join('');}
+// «Strecke & Tipps» geht direkt in der Karte auf und wieder zu – kein Seitenwechsel (Roger 18.12.2026 09:34)
+function streckeKnopf(r){var auf=st.streckeAuf===r.id;return '<button class="btn grow'+(auf?' pri':'')+'" data-strecke="'+r.id+'" aria-expanded="'+auf+'">Strecke &amp; Tipps '+(auf?'▴':'▾')+'</button>';}
+function streckeInhalt(r){if(st.streckeAuf!==r.id)return '';var tips=TIPS[r.id]||[];
+ return '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px">'
+  +'<div class="kpis"><div class="kpi"><b class="num">'+r.km+' km</b><span>Länge</span></div><div class="kpi"><b class="num">'+r.ku+'</b><span>Kurven</span></div><div class="kpi"><b class="num">'+tips.length+'</b><span>Tipps</span></div></div>'
+  +(tips.length?'<b style="font-family:var(--disp);font-size:18px;letter-spacing:.03em;text-transform:uppercase">Tipps zur Strecke</b>'+tippsHtml(tips):'<p class="note" style="margin:0">Die Tipps zu dieser Strecke folgen vor dem Rennen.</p>')
+  +'<button class="btn full" data-strecke="'+r.id+'" data-strecke-unten="1">▴ Strecke &amp; Tipps schliessen</button></div>';}
+function homeBlock(){
+ var r=naechstes();if(!r||r.d<heuteIso())return '';
+ return '<div data-r100><section class="sec"><div class="sh"><h2>Nächstes Race100</h2><a href="#" data-go="r100/rennen">Alle Rennen</a></div><div class="card next" id="naechstes" style="display:flex;flex-direction:column;gap:12px"><div class="evc">'+dateBox(r.d)+'<div class="grow"><b style="font-size:16px">Race100 · 17:30–21:30</b><div class="note">'+e(r.n)+' · GT3 · Rennen '+(R27.indexOf(r)+1)+' von 8</div></div></div>'
+ +'<div class="row" style="gap:8px">'+anmelden(r,false).replace('class="btn ','class="grow btn ')+streckeKnopf(r)+'</div>'+streckeInhalt(r)+'</div></section></div>';
+}
+function vRennen(){
+ var r=naechstes(),h=seg('rennen')+saisonKarte();
+ h+='<section class="sec"><div class="sh"><h2>Nächstes Rennen</h2><span class="note">Rennen '+(R27.indexOf(r)+1)+' von 8</span></div><div class="card next" id="naechstes" style="display:flex;flex-direction:column;gap:12px;padding:0;overflow:hidden">'
+  +'<button data-go="r100/rennen/'+r.id+'" style="border:0;padding:0;background:none;display:block;text-align:left"><img src="img/album_'+r.id+'.jpg" alt="Streckenalbum '+e(r.n)+'" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block"></button>'
+  +'<div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:12px"><div class="evc">'+dateBox(r.d)+'<div class="grow"><b style="font-size:17px">'+e(r.n)+'</b><div class="note">'+e(r.sub)+' · GT3 · 17:30–21:30</div></div></div>'
+  +'<div class="kpis"><div class="kpi"><b>40\'</b><span>Training</span></div><div class="kpi"><b>20\'</b><span>Qualifying</span></div><div class="kpi"><b>100\'</b><span>Rennen + Stopp</span></div></div>'
+  +anmelden(r,true)+'<div class="row" style="gap:8px">'+streckeKnopf(r)+'<button class="btn grow" data-go="r100/planer" data-race="'+r.id+'">Stint-Planer</button></div>'+streckeInhalt(r)+'</div></div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Rennen 2027</h2><span class="note">8 Rennen · immer Mittwoch</span></div><div class="list">'+R27.map(function(x,i){var d=pd(x.d);return '<button class="li" data-go="r100/rennen/'+x.id+'"><img src="img/'+x.id+'_outline.png" alt="" style="width:44px;height:30px;object-fit:contain;flex:0 0 auto"><span class="grow"><span class="t ell" style="display:block">'+e(x.n)+'</span><span class="s">'+WD[d.getUTCDay()]+' '+dmy(x.d)+' · 17:30–21:30</span></span>'+(regTag(x)||(i===0?'<span class="tag blue">Anmeldung offen</span>':''))+IC.chev+'</button>';}).join('')+'</div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Saison 2026 · Resultate</h2><a href="#" data-go="r100/wertung">Meisterschaft</a></div><div class="list">'+R26.map(function(x,i){return '<button class="li" data-go="r100/resultat/'+x.id+'"><span class="rk" style="font-family:var(--disp);font-weight:700;font-size:17px;width:22px">'+(i+1)+'</span><span class="grow"><span class="t ell" style="display:block">'+e(x.n)+'</span><span class="s">Sieg: '+e(x.w)+'</span></span>'+IC.chev+'</button>';}).join('')+'</div></section>';
+ return h;
+}
+function vRace(id){
+ var r=race(id);if(!r)return '<div class="empty">Rennen nicht gefunden.</div>';
+ var i=R27.indexOf(r),tips=TIPS[r.id],h='';
+ h+=albumImg(r.id,r.n);
+ h+='<div class="evc">'+dateBox(r.d)+'<div class="grow"><b style="font-family:var(--disp);font-size:24px;line-height:1.05;display:block">'+e(r.n)+'</b><div class="note">'+e(r.sub)+' · GT3 · 17:30–21:30 · Rennen '+(i+1)+' von 8</div></div></div>';
+ h+=anmelden(r,true);
+ h+='<div class="kpis"><div class="kpi"><b class="num">'+r.km+' km</b><span>Länge</span></div><div class="kpi"><b class="num">'+r.ku+'</b><span>Kurven</span></div><div class="kpi"><b>1 Stopp</b><span>im Rennen</span></div></div>';
+ // Tipps zur Strecke: antippen = auf, nochmals antippen = zu (Roger 18.12.2026 09:29)
+ var auf=st.tipsAuf===r.id,anz=tips?tips.length:0;
+ h+='<section class="sec" id="tipps"><button class="sh" data-tips="'+r.id+'" aria-expanded="'+auf+'" style="align-items:center;width:100%;background:none;border:0;color:#fff;padding:0;cursor:pointer;text-align:left"><h2>Tipps zur Strecke</h2><span class="note" style="display:flex;gap:6px;align-items:center">'+(anz?anz+' Tipps':'')+'<span aria-hidden="true" style="font-size:18px;color:#fff">'+(auf?'▴':'▾')+'</span></span></button>';
+ if(!auf)h+='<button class="card" data-tips="'+r.id+'" style="width:100%;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff"><span class="note">'+(anz?e(tips.slice(0,3).map(function(t){return t[0];}).join(' · '))+(anz>3?' …':''):'Noch keine Tipps')+'</span><b style="white-space:nowrap;color:var(--blue2)">Öffnen</b></button></section>';
+ else h+='<div class="card" style="display:flex;flex-direction:column;gap:12px">'+(tips?tippsHtml(tips):'<p class="note" style="margin:0">Die Tipps zu dieser Strecke schreibt die Lounge im TimeTool – sie erscheinen hier rechtzeitig vor dem Rennen.</p>')+'<button class="btn full" data-tips="'+r.id+'" data-tips-unten="1">▴ Tipps schliessen</button></div></section>';
+ // Ablauf: Eintreffen ab 17:30, Training 18:00, Briefing 18:50 (Roger 18.12.2026 16:17); Qualifying 19:00, Rennstart 19:30, Rennende 21:10 (e-guma-Seite «Race 100»)
+ h+='<section class="sec"><div class="sh"><h2>Ablauf</h2></div><div class="list">'+[['Eintreffen','','ab 17:30'],['Training','40 Min.','18:00'],['Fahrerbriefing','','18:50'],['Qualifying','20 Min.','19:00'],['Rennstart','100 Min. inkl. Boxenstopp','19:30'],['Rennende','','21:10']].map(function(x){return '<div class="li"><span class="grow">'+x[0]+(x[1]?'<span class="note" style="display:block">'+x[1]+'</span>':'')+'</span><b class="num">'+x[2]+'</b></div>';}).join('')+'</div></section>';
+ // Live schauen (klein; alle Links im Reiter «Live»; Roger 20.12.2026: «klein auf dieser Seite, dafür dann oben noch Livestream. Und teilbar»)
+ // Eigene Abschnitte mit Titel, damit Stream und Stint-Planer klar getrennt sind (Roger 20.12.2026 12:58)
+ if(LIVE[r.id])h+='<section class="sec"><div class="sh"><h2>Livestream</h2><span class="tag red" style="display:flex;gap:5px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:#fff"></span>LIVE ab 18:45</span></div>'+liveKarte(r,false)+'</section>';
+ h+='<section class="sec"><div class="sh"><h2>Stint-Planer</h2><span class="tag viol">Reifen · Benzin · Boxenstopp</span></div><div class="card plan-card" style="display:flex;flex-direction:column;gap:10px"><span class="note">Plane deine Strategie für '+e(r.n)+': Mischung, Stint-Längen, Tankmengen – und führe sie im Rennen nach.</span><button class="btn pri full" data-go="r100/planer" data-race="'+r.id+'">Stint-Planer öffnen</button></div></section>';
+ h+='<p class="note" style="margin:0">Training vorher: am AfterWork-Dienstag davor, zu günstigen Konditionen.</p>';
+ return h;
+}
+function vResult(id){
+ var x=res26(id),i=R26.indexOf(x),h='';if(!x)return '<div class="empty">Rennen nicht gefunden.</div>';
+ if(x.img)h+=albumImg(x.img,x.n);
+ h+='<div class="row" style="justify-content:space-between"><span><b style="font-family:var(--disp);font-size:24px;line-height:1.05;display:block">'+e(x.n)+'</b><span class="note">Saison 2026 · Rennen '+(i+1)+' von 8</span></span><span class="tag green">Zielflagge</span></div>';
+ if(!x.res)return h+'<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>Sieg: '+e(x.w)+'</b><p class="note" style="margin:0">Von diesem Rennen haben wir nur den Sieger. Ab 2027 kommt die ganze Rangliste aus dem TimeTool.</p></div>';
+ var p=x.res,col=['#FFBE32','#D9DEE6','#E0924E'];
+ h+='<div class="card" style="display:flex;gap:8px;align-items:flex-end;padding-bottom:0">'+[[1,70],[0,92],[2,56]].map(function(q){var t=p[q[0]];return '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px"><b style="font-size:13px;text-align:center;line-height:1.15">'+e(t[0])+'</b><span class="note">'+t[1]+' Pkt.</span><div style="width:100%;height:'+q[1]+'px;background:var(--card2);border:1px solid '+col[q[0]]+';border-bottom:0;border-radius:10px 10px 0 0;display:grid;place-items:center"><b style="font-family:var(--disp);font-size:30px;color:'+col[q[0]]+'">'+(q[0]+1)+'</b></div></div>';}).join('')+'</div>';
+ h+='<div class="tw"><table class="tb"><thead><tr><th>#</th><th>Team</th><th class="r">Pkt.</th></tr></thead><tbody>'+p.map(function(t,k){return '<tr class="'+(k<3?'p'+(k+1):'')+'"><td class="rk num">'+(k+1)+'</td><td class="nm">'+e(t[0])+'</td><td class="r num t">'+t[1]+'</td></tr>';}).join('')+'</tbody></table></div>';
+ h+='<p class="note" style="margin:0">'+p.length+' Teams in den Punkten. Später aus dem TimeTool zusätzlich: Runden, Abstand, schnellste Runde und die Fahrer je Team. Heute steht auf der Homepage nur die Punktzahl.</p>';
+ return h;
+}
+function vWertung(){
+ var h=seg('wertung');
+ h+='<div class="chips"><button class="chip on">Saison 2026</button><button class="chip" data-msg="Die Saison 2027 startet am 17.02.2027 in Bathurst.">Saison 2027</button></div>';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:4px"><b style="font-family:var(--disp);font-size:20px">Teamwertung 2026</b><p class="note" style="margin:0">47 Teams · 8 Rennen · Punkte je Rennen 26 · 22 · 19 · 17 · 16 …</p></div>';
+ h+='<div class="tw"><table class="tb"><thead><tr><th>#</th><th>Team</th><th class="r">Total</th></tr></thead><tbody>'+M26.map(function(t,k){return '<tr class="'+(k<3?'p'+(k+1):'')+'"><td class="rk num">'+(k+1)+'</td><td class="nm">'+e(t[0])+'<small>'+t[1].map(function(v){return v?v:'–';}).join(' · ')+'</small></td><td class="r num t">'+t[2]+'</td></tr>';}).join('')+'</tbody></table></div>';
+ h+='<button class="btn full" data-msg="Im Muster sind nur die ersten 10 Teams drin.">Alle 47 Teams anzeigen</button>';
+ h+='<p class="note" style="margin:0">Reihenfolge der Rennen: Barcelona · Suzuka · Red Bull Ring · Brands Hatch · Spa · Zandvoort · Monza · Bahrain. – = nicht gestartet. Wer in einem Team fährt, sieht sein Team hervorgehoben (wie «Dein Platz» im AfterWork-Jahresstand).</p>';
+ return h;
+}
+// ---- Stint-Planer, neu gebaut (Roger 16.12.2026 21:23: «baue das ganze neue Berechnungstool neu damit ich es durchsehen kann»).
+// Ablauf in 6 Schritten. Feste Werte von Roger: Reifenwechsel 32 s, Tanken 0,9 s pro Liter, beides gleichzeitig, Tank max. 110 Liter.
+// Rennen 100 Min. (danach wird die angefangene Runde fertig gefahren), mindestens 1 Boxenstopp.
+var RACE_S=6000,TYRE_S=32,FUEL_S=0.9,TANK=110,MIN_STOPS=1,KMAX=20,EPS=0.001;
+var COMP=[['SS','Supersoft','#B98CFF'],['S','Soft','#FF6B6B'],['M','Medium','#FFBE32'],['HS','Hard Super','#38C7F2'],['H','Hard','#E6EEF8']];
+var STEPS=['Rennen','Reifen','Benzin','Box','Empfehlung','Anpassen','Final'];
+function compOf(k){return COMP.filter(function(c){return c[0]===k;})[0]||COMP[1];}
+function planDefault(){return {race:'bathurst',team:false,step:1,v:30,pitIn:30,pitTrack:12,
+ comps:{SS:{on:true,life:8,t:59.0},S:{on:true,life:12,t:60.0},M:{on:true,life:18,t:60.8},HS:{on:true,life:24,t:61.2},H:{on:true,life:30,t:61.6}},own:null,ownS0:null,startMax:110,live:null,outlap:0,wkg:0,sparL:0,sparT:0};}
+function planLoad(){try{var x=JSON.parse(localStorage.getItem('r100plan3')||'null');if(x&&x.comps){x.step=x.step||1;x.outlap=0;if(x.startMax)x.startMax=Math.max(5,Math.round(x.startMax));if(x.ownS0!=null)x.ownS0=Math.round(x.ownS0);if(x.own)x.own.forEach(function(s){if(s.tank!=null)s.tank=Math.round(s.tank);});if(x.saved)Object.keys(x.saved).forEach(function(r){x.saved[r].outlap=0;});if(!x.startMax)x.startMax=110;if(x.ownS0===undefined)x.ownS0=null;return x;}}catch(e){}return planDefault();}
+function wechsleRennen(neu){var P=st.plan;if(!neu||neu===P.race)return;P.saved=P.saved||{};P.saved[P.race]={comps:P.comps,v:P.v,pitIn:P.pitIn,pitTrack:P.pitTrack,own:P.own,ownS0:P.ownS0,startMax:P.startMax,outlap:P.outlap||0,wkg:P.wkg||0,sparL:P.sparL||0,sparT:P.sparT||0,erf:P.erf||null};P.live=null;var d=P.saved[neu]||planDefault();P.comps=JSON.parse(JSON.stringify(d.comps));P.v=d.v;P.pitIn=d.pitIn;P.pitTrack=d.pitTrack;P.own=d.own?JSON.parse(JSON.stringify(d.own)):null;P.ownS0=d.ownS0==null?null:d.ownS0;P.startMax=d.startMax||110;P.outlap=0;P.wkg=d.wkg||0;P.sparL=d.sparL||0;P.sparT=d.sparT||0;P.erf=d.erf?JSON.parse(JSON.stringify(d.erf)):null;P.race=neu;}
+function planSave(){try{localStorage.setItem('r100plan3',JSON.stringify(st.plan));}catch(e){}}
+// ---- Meine Strategien und Erfahrung (Roger 18.12.2026 15:24–15:26): Jedes gefahrene Rennen wird im Profil der Person gespeichert, die plant
+// (fährt ein 2er-Team, ist alles nur bei dem, der es auf seinem Handy eingibt). Es zählen nur die Rennen, die jemand wirklich fährt – egal wie viele.
+// Ohne Telemetrie: Werte aus dem Rennmodus plus 2 kurze freiwillige Fragen nach dem Rennen. Daraus schlägt der Planer Werte vor (Schritt 2 und 3)
+// und vor dem nächsten Rennen kommt eine Mitteilung. Später vielleicht (nicht gebaut): Strategie mit jemandem teilen (Premium).
+// Muster: 3 Beispiel-Rennen der Saison 2026; eigene Rennen bleiben nur auf diesem Handy (localStorage 'r100hist').
+var HIST_BSP=[];   // keine Beispiel-Rennen in der echten App – nur eigene
+var R27ZU26={redbullring:'2026-rbr26',spa:'2026-spa26'};
+function histOk(x){return !!(x&&x.key&&x.plan&&x.ist&&Array.isArray(x.plan.st)&&Array.isArray(x.ist.st));}
+function histEigen(){try{var x=JSON.parse(localStorage.getItem('r100hist')||'[]');return Array.isArray(x)?x.filter(histOk):[];}catch(z){return [];}}
+function histAlle(){return histEigen().concat(HIST_BSP);}
+function histAdd(hx){var H=histEigen().filter(function(x){return x.key!==hx.key;});H.unshift(hx);try{localStorage.setItem('r100hist',JSON.stringify(H));}catch(z){}}
+function histSet(key,fn){var H=histEigen();H.forEach(function(x){if(x.key===key)fn(x);});try{localStorage.setItem('r100hist',JSON.stringify(H));}catch(z){}}
+function mittel(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;}
+// Erfahrung = Durchschnitt aus allen gespeicherten Rennen: Verbrauch effektiv gegenüber geplant, Rundenzeit gegenüber Plan, wie lange die Reifen hielten.
+// Ein Wert, der in einem Rennen nicht erfasst wurde (z. B. Benzin nie nachgeführt), zählt dort nicht mit.
+function erfahrung(){var H=histAlle();if(!H.length)return null;
+ var cv=mittel(H.filter(function(h){return h.plan.cv>0&&h.ist.cv>0;}).map(function(h){return h.ist.cv/h.plan.cv-1;})),
+  dt=mittel(H.filter(function(h){return h.ist.dt!=null;}).map(function(h){return h.ist.dt;})),
+  rf=mittel(H.filter(function(h){return h.ist.reifen!=null;}).map(function(h){return h.ist.reifen;}));
+ return {n:H.length,namen:H.map(function(h){return h.n+(h.saison!==2027?' '+h.saison:'');}),cvP:cv==null?0:Math.round(cv*100),dt:dt==null?0:Math.round(dt*10)/10,reifen:rf==null?0:Math.round(rf)};}
+function fmtL1(x){return (Math.round(x*10)/10).toFixed(1).replace('.',',')+'&nbsp;L';}
+function txtReifen(d){return Math.abs(d)+' Runde'+(Math.abs(d)===1?'':'n')+(d<0?' weniger':' mehr');}
+function txtZeit(d){return (d>0?'+':'−')+String(Math.abs(Math.round(d*10)/10)).replace('.',',')+'\u00a0s';}
+function erfTxt(art,E){if(art==='cv')return E.cvP+'&nbsp;%';if(art==='reifen')return txtReifen(E.reifen);return txtZeit(E.dt);}
+// Vorschlag eintragen: merkt sich die alten Werte (für «Rückgängig») und was eingetragen wurde
+function erfAnwenden(P,art,E){P.erf=P.erf||{};if(P.erf[art])return;
+ if(art==='cv'&&E.cvP){var nv=Math.max(1,Math.min(200,Math.round(P.v*(1+E.cvP/100))));P.erf.cv={alt:P.v,neu:nv};P.v=nv;}
+ if(art==='reifen'&&E.reifen){var a={};COMP.forEach(function(c){var x=P.comps[c[0]];a[c[0]]=x.life;if(x.on&&x.life>0)x.life=Math.max(1,x.life+E.reifen);});P.erf.reifen={alt:a,d:E.reifen,ohne:[]};}
+ if(art==='zeit'&&E.dt){var b={};COMP.forEach(function(c){var x=P.comps[c[0]];b[c[0]]=x.t;if(x.on&&x.t>0)x.t=Math.round((x.t+E.dt)*1000)/1000;});P.erf.zeit={alt:b,d:E.dt,ohne:[]};}}
+function erfZurueck(P,art){var z=P.erf&&P.erf[art];if(!z)return;
+ if(!z.hand){if(art==='cv')P.v=z.alt;
+  if(art==='reifen')COMP.forEach(function(c){if(z.alt[c[0]]!=null)P.comps[c[0]].life=z.alt[c[0]];});
+  if(art==='zeit')COMP.forEach(function(c){if(z.alt[c[0]]!=null)P.comps[c[0]].t=z.alt[c[0]];});}
+ delete P.erf[art];}
+// Von Hand geändert, nachdem ein Vorschlag eingetragen war: dieser Wert gehört jetzt dir (Rückgängig lässt ihn stehen, nichts wird doppelt eingetragen)
+function erfHand(P,art,c){var z=P.erf&&P.erf[art];if(!z||z.hand)return;
+ if(art==='cv'){P.erf.cv={hand:true};return;}
+ z.alt[c]=art==='reifen'?P.comps[c].life:P.comps[c].t;if(z.ohne.indexOf(c)<0)z.ohne.push(c);}
+function erfOhne(z){return z.ohne&&z.ohne.length?' <span class="note" style="display:block;font-weight:400">ausser '+z.ohne.map(function(c){return compOf(c)[1];}).join(', ')+' – selbst geändert</span>':'';}
+// Vorschlag-Karte im Planer (Schritt 2: Reifen und Rundenzeit, Schritt 3: Benzin)
+function erfKarte(P,arten){var E=erfahrung();if(!E)return '';var z='';
+ arten.forEach(function(a){var an=P.erf&&P.erf[a],txt='',knopf,ok;
+  if(a==='reifen'){if(!E.reifen&&!an)return;if(E.reifen)txt='Deine Reifen hielten im Rennen im Schnitt '+txtReifen(E.reifen)+' als geplant.';knopf='Je '+txtReifen(E.reifen)+' eintragen';ok=an&&!an.hand?'Eingetragen: je '+txtReifen(an.d)+erfOhne(an):'';}
+  else if(a==='zeit'){if(!E.dt&&!an)return;if(E.dt)txt='Im Rennen warst du im Schnitt '+String(Math.abs(E.dt)).replace('.',',')+'&nbsp;s pro Runde '+(E.dt>0?'langsamer':'schneller')+' als geplant.';knopf=txtZeit(E.dt)+' pro Runde eintragen';ok=an&&!an.hand?'Eingetragen: '+txtZeit(an.d)+' pro Runde'+erfOhne(an):'';}
+  else{if(!E.cvP&&!an)return;if(E.cvP)txt='Im Rennen hast du im Schnitt '+Math.abs(E.cvP)+'&nbsp;% '+(E.cvP>0?'mehr':'weniger')+' Benzin gebraucht als geplant.';var nv=Math.max(1,Math.round(P.v*(1+E.cvP/100)));knopf=fmtL1(nv/10)+' statt '+fmtL1(P.v/10)+' eintragen';ok=an&&!an.hand?'Eingetragen: '+fmtL1(an.neu/10)+' pro Runde (vorher '+fmtL1(an.alt/10)+')':'';}
+  var unten=an?(an.hand?'<span class="note">✎ Du hast den Wert selbst geändert – er bleibt so.</span>':'<div class="row" style="gap:8px;align-items:flex-start"><span class="grow" style="color:var(--green);font-weight:700">✓ '+ok+'</span><button class="lnk" data-erf="weg:'+a+'">Rückgängig</button></div>'):'<button class="btn full" data-erf="an:'+a+'">'+knopf+'</button>';
+  z+='<div style="display:flex;flex-direction:column;gap:8px'+(z?';border-top:1px solid var(--line);padding-top:10px':'')+'">'+(txt?'<span>'+txt+'</span>':'')+unten+'</div>';});
+ if(!z)return '';
+ return '<div class="card" style="display:flex;flex-direction:column;gap:10px;border-color:rgba(0,178,231,.55)"><div class="row" style="justify-content:space-between;gap:8px"><b style="font-family:var(--disp);font-size:18px">Aus deinen Rennen</b><button class="lnk" data-erf="liste">Meine Strategien ›</button></div>'
+  +'<span class="note" style="margin-top:-6px">'+E.n+' Rennen: '+e(E.namen.join(', '))+'</span>'+z+'<span class="note">Du entscheidest – nichts wird ohne Knopfdruck geändert.</span></div>';}
+// Was mit der Erfahrung eingetragen ist (für Schritt 5 und die Meldung nach «Jetzt planen»)
+function erfStand(P){var f=P.erf||{},t=[];if(f.reifen&&!f.reifen.hand)t.push('Reifen '+txtReifen(f.reifen.d));if(f.zeit&&!f.zeit.hand)t.push(txtZeit(f.zeit.d)+' pro Runde');if(f.cv&&!f.cv.hand)t.push('Benzin '+fmtL1(f.cv.neu/10).replace('&nbsp;',' ')+' pro Runde');return t;}
+// Mitteilung vor dem Rennen (Muster: Rennen 1, Bathurst): Vorschlag mit der Erfahrung eingerechnet
+function erfBasis(P,id){var d=P.race===id?P:((P.saved&&P.saved[id])||planDefault());
+ var Q=JSON.parse(JSON.stringify({comps:d.comps,v:d.v,pitIn:d.pitIn,pitTrack:d.pitTrack,startMax:d.startMax||110,outlap:0,wkg:d.wkg||0,sparL:d.sparL||0,sparT:d.sparT||0,erf:d.erf||null}));
+ ['cv','reifen','zeit'].forEach(function(a){if(Q.erf&&Q.erf[a]&&!Q.erf[a].hand)erfZurueck(Q,a);});return Q;}
+function pushVorschlag(id,E){var Q=erfBasis(st.plan,id);['cv','reifen','zeit'].forEach(function(a){erfAnwenden(Q,a,E);});var k=JSON.stringify(Q);
+ if(st.pushKey!==k){var sk=_eKey,sr=_eRes;st.pushRes=empfehlung(Q);st.pushKey=k;_eKey=sk;_eRes=sr;}return st.pushRes;}
+function pushKarte(){var E=erfahrung(),r=naechstes(),g=st.reg&&st.reg[r.id];if(!E)return '';var V=pushVorschlag(r.id,E),d=pd(r.d),s=[];
+ if(E.cvP)s.push('Du hast im Schnitt '+Math.abs(E.cvP)+'&nbsp;% '+(E.cvP>0?'mehr':'weniger')+' Benzin gebraucht.');if(E.reifen)s.push('Die Reifen hielten '+txtReifen(E.reifen)+'.');if(E.dt)s.push('Du warst '+String(Math.abs(E.dt)).replace('.',',')+'&nbsp;s pro Runde '+(E.dt>0?'langsamer':'schneller')+'.');
+ if(!s.length)s.push('Du bist genau nach Plan gefahren.');
+ return '<section class="sec"><div class="sh"><h2>Mitteilung</h2><span class="note">Beispiel</span></div><div class="card" style="display:flex;flex-direction:column;gap:10px;background:#F4F6FA;color:#0B1220;border-color:#F4F6FA">'
+  +'<div class="row" style="gap:8px"><img src="logo.png" alt="" style="width:22px;height:22px;border-radius:6px;background:#0B1220;padding:2px"><span style="font-size:12.5px;font-weight:700;color:#4A5568" class="grow">A PLUS SIMRACING LOUNGE</span><span style="font-size:12.5px;color:#4A5568">5 Tage vorher</span></div>'
+  +'<b style="font-size:16px">Race100 '+e(r.n)+' am '+WD[d.getUTCDay()]+' '+dmy(r.d).slice(0,6)+' 🏁</b>'
+  +'<span style="font-size:15px;line-height:1.35">Aus deinen '+E.n+' Rennen: '+s.join(' ')+' Mit deinen Werten schlägt der Planer vor: '+(V?'<b>'+V.best.k+' Stopp'+(V.best.k===1?'':'s')+' · Start mit '+fmtL(V.best.fuelStart)+'</b>':'<b>bitte selbst planen</b>')+'.</span>'
+  +'<button class="btn pri full" data-erf="push:'+r.id+'">Jetzt planen ›</button>'
+  // Ticket: die Zahlung bestätigt die Lounge von Hand im TimeTool (Roger 18.12.2026 16:32) – darum neutral formuliert, solange sie nicht bestätigt ist
+  +(g&&g.bezahlt?'':'<a href="'+e(SHOP)+'" target="_blank" rel="noopener" style="color:#0B1220;font-weight:700;font-size:14.5px;text-decoration:underline">Noch kein Ticket gekauft? Hier geht\'s zum Shop ›</a>')+'</div>'
+  +'<p class="note" style="margin:6px 2px 0">So kommt die Mitteilung aufs Handy – nur wenn du dich in der App für das Rennen angemeldet hast (Ticket bezahlt oder noch offen) und schon mindestens 1 Rennen in «Meine Strategien» gespeichert hast. Der Satz zum Ticket kommt nur, solange die Lounge die Zahlung noch nicht bestätigt hat.</p></section>';}
+// Geplant und effektiv eines gespeicherten Rennens
+function histStints(a){return a.map(function(s){return {c:s[0],n:s[1],tyre:true,spar:!!s[2]};});}
+function histPc(hx){return hx.plan.cv>0&&hx.ist.cv>0?Math.round((hx.ist.cv/hx.plan.cv-1)*100):null;}
+function histTabelle(hx){var p=hx.plan,i=hx.ist,col='grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)',pc=histPc(hx);
+ function zl(l,g,ef,cls){return '<div class="lt-r" style="'+col+'"><div class="lt-l" style="font-size:13.5px">'+l+'</div><div class="lt-z lt-g"><b>'+g+'</b></div><div class="lt-z'+(cls?' '+cls:'')+'"><b>'+ef+'</b></div></div>';}
+ return '<div class="lt"><div class="lt-r lt-h" style="'+col+'"><div></div><div>Geplant</div><div>Effektiv</div></div>'
+  +zl('Start-Benzin',fmtL(p.s0),fmtL(i.s0))
+  +zl('Verbrauch pro Runde',fmtL1(p.cv),pc==null?'–':fmtL1(i.cv)+(pc?' <span style="font-size:12.5px">('+(pc>0?'+':'')+pc+'&nbsp;%)</span>':''),pc==null?'lt-leer':pc?'lt-neu':'lt-ok')
+  +zl('Ø Rundenzeit',p.t?fmtT(p.t):'–',i.dt!=null&&p.t?fmtT(p.t+i.dt)+(i.dt?' <span style="font-size:12.5px">('+txtZeit(i.dt)+')</span>':''):'–',i.dt?'lt-neu':i.dt===0?'lt-ok':'lt-leer')
+  +zl('Stopps',String(p.st.length-1),String(i.st.length-1),p.st.length===i.st.length?'lt-ok':'lt-neu')
+  +zl('Runden',String(p.laps),String(i.laps),p.laps===i.laps?'lt-ok':'lt-neu')
+  +zl('Reifen','wie in Schritt 2',i.reifen==null?'–':i.reifen===0?'wie geplant':Math.abs(i.reifen)+' Rd. '+(i.reifen<0?'weniger':'mehr'),i.reifen?'lt-neu':i.reifen===0?'lt-ok':'lt-leer')+'</div>';}
+function histKarte(hx){var auf=st.meineAuf===hx.key,i=hx.ist,p=hx.plan,pc=histPc(hx);
+ var kopf='<button data-meine="'+e(hx.key)+'" aria-expanded="'+auf+'" style="width:100%;background:none;border:0;color:#fff;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px">'
+  +'<span class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b style="font-size:16px;min-width:0">Rennen '+hx.nr+' · '+e(hx.n)+'</b><span class="row" style="gap:6px;margin-left:auto">'+(hx.bsp?'<span class="tag">Beispiel</span>':'')+(hx.team?'<span class="tag blue">2er-Team</span>':'')+'<span style="color:var(--muted)">'+(auf?'▴':'▾')+'</span></span></span>'
+  +'<span class="note">'+(i.st.length-1)+' Stopp'+(i.st.length===2?'':'s')+' · '+i.laps+' Runden'+(pc==null?'':' · Benzin '+(pc?(pc>0?'+':'')+pc+'&nbsp;%':'wie geplant'))+(i.dt?' · '+txtZeit(i.dt)+' pro Runde':'')+(hx.d?' · '+e(hx.d):'')+'</span></button>';
+ if(!auf)return '<div class="card">'+kopf+'</div>';
+ return '<div class="card" style="display:flex;flex-direction:column;gap:10px">'+kopf
+  +'<span class="note">Geplant</span><div style="margin-top:-6px">'+stintBar(histStints(p.st))+'</div><span class="note">Effektiv gefahren</span><div style="margin-top:-6px">'+stintBar(histStints(i.st))+'</div>'+histTabelle(hx)+(hx.bsp?'':'<button class="btn full" data-erf="fragen:'+e(hx.key)+'">Fragen zum Rennen beantworten</button>')+'</div>';}
+function vMeine(){var P=st.plan,E=erfahrung(),H=histAlle(),h='';
+ function kpi(v,l){return '<div class="kpi"><b class="num">'+v+'</b><span>'+l+'</span></div>';}
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="row" style="justify-content:space-between;gap:8px"><b style="font-family:var(--disp);font-size:20px">'+e(ICH.name)+'</b><span class="tag blue">Dein Profil</span></div>'
+  +'<span class="note">Hier landet jedes Rennen, das du mit dem Planer fährst – egal ob 1 oder alle 8. Fährst du im 2er-Team, ist alles bei dem, der geplant hat.</span></div>';
+ if(E)h+='<section class="sec"><div class="sh"><h2>Deine Erfahrung</h2><span class="note">aus '+E.n+' Rennen</span></div><div class="card" style="display:flex;flex-direction:column;gap:10px">'
+  +'<div class="kpis">'+kpi(E.cvP?(E.cvP>0?'+':'−')+Math.abs(E.cvP)+'&nbsp;%':'±0','Benzin')+kpi(E.reifen?(E.reifen>0?'+':'−')+Math.abs(E.reifen)+' Rd.':'±0','Reifen hielten')+kpi(E.dt?txtZeit(E.dt):'±0','pro Runde')+'</div>'
+  +'<span class="note">Im Schnitt gegenüber deinem Plan. Der Planer schlägt dir diese Werte vor – du entscheidest.</span></div></section>';
+ var g27=H.filter(function(x){return x.saison===2027;}),gefahren=g27.map(function(x){return x.key;}),geplant=R27.filter(function(r){var o=r.id===P.race?P.own:(P.saved&&P.saved[r.id]&&P.saved[r.id].own);return o&&gefahren.indexOf('2027-'+r.id)<0;});
+ h+='<section class="sec"><div class="sh"><h2>Saison 2027</h2></div><div style="display:flex;flex-direction:column;gap:10px">'
+  +g27.map(histKarte).join('')
+  +geplant.map(function(r){var i=R27.indexOf(r);return '<button class="card" data-erf="plan:'+r.id+'" style="width:100%;text-align:left;color:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="display:block;font-size:16px">Rennen '+(i+1)+' · '+e(r.n)+'</b><span class="note">geplant · noch nicht gefahren</span></span><span class="tag gold">Geplant</span></button>';}).join('')
+  +(!g27.length&&!geplant.length?'<div class="card note">Noch nichts geplant. Nach dem Rennen speichert der Planer es hier automatisch.</div>':'')+'</div></section>';
+ var g26=H.filter(function(x){return x.saison===2026;}).sort(function(a,b){return a.nr-b.nr;});
+ if(g26.length)h+='<section class="sec"><div class="sh"><h2>Saison 2026</h2><span class="note">'+g26.length+' von 8 Rennen gefahren</span></div><div style="display:flex;flex-direction:column;gap:10px">'+g26.map(histKarte).join('')+'</div></section>';
+ h+='<p class="note" style="margin:0">Ein Rennen kommt dazu, wenn du im Planer ein Rennen startest und am Schluss «Rennen beenden» drückst. Gespeichert wird auf diesem Handy.</p>';
+ return h;}
+// Nach dem Rennen: Rennen im Profil speichern (Werte aus dem Rennmodus). Verbrauch nur, wenn das Benzin im Rennen nachgeführt wurde (oder Frage 3).
+function liveZuHist(P){var L=liveFix(P.live);if(!L||L.lap<1)return null;var C=liveCalc(P),O=L.orig,r=race(P.race)||R27[0],ri=R27.indexOf(r);
+ var sumT=0,sumN=0;O.stints.forEach(function(s){var x=P.comps[s.c],n=s.bis-s.von+1;if(x&&x.t>0&&n>0){sumT+=n*(x.t+(s.spar&&sparAn(P)?dtM(P,1):0));sumN+=n;}});
+ var ist=[];for(var i=0;i<=C.cur;i++){var n=(i<C.k?C.ends[i]:L.lap)-C.starts[i],s=L.plan[i];if(n>0)ist.push([s.c,n,!!(s.spar&&sparAn(P))]);}
+ var f0=L.fuel0!=null?L.fuel0:O.fuel,rf=Math.round(L.stops.reduce(function(t,z){return t+(z.refuel||0);},0)*10)/10,cvI=Math.round((f0+rf-L.fuel)/L.lap*100)/100;
+ return {key:'2027-'+r.id,saison:2027,nr:ri+1,n:r.n,team:!!P.team,d:zeitJetzt().slice(0,10),
+  plan:{s0:O.fuel,cv:L.cvPlan||cons(P),laps:O.laps,t:sumN?Math.round(sumT/sumN*1000)/1000:0,st:O.stints.map(function(s){return [s.c,s.bis-s.von+1,!!s.spar];}).filter(function(s){return s[1]>0;})},
+  ist:{s0:f0,tank:rf,rest:L.benzinIst?L.fuel:null,cv:L.benzinIst&&cvI>0?cvI:null,laps:L.lap,dt:null,reifen:null,st:ist}};}
+function vFertig(P){var hx=histEigen().filter(function(x){return x.key===st.plan.fertig;})[0];if(!hx){P.step=7;return '';}
+ var i=hx.ist,h='',inp='background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:10px;color:#fff;font-size:16px;text-align:right';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:rgba(63,212,122,.6)"><b style="font-family:var(--disp);font-size:20px">🏁 Rennen gespeichert · '+e(hx.n)+'</b><span class="note">In deinem Profil unter «Meine Strategien».</span></div>';
+ h+='<section class="sec"><div class="sh"><h2>Geplant und effektiv</h2></div>'+histTabelle(hx)+'</section>';
+ h+='<section class="sec"><div class="sh"><h2>3 kurze Fragen</h2><span class="note">freiwillig</span></div><div class="card" style="display:flex;flex-direction:column;gap:12px">'
+  +'<b>Haben die Reifen so lange gehalten wie geplant?</b><div class="seg" style="margin-top:-4px">'+[[0,'Ja'],[-1,'−1 Rd.'],[-2,'−2 Rd.'],[-3,'−3 Rd.'],[1,'+1 Rd.']].map(function(x){return '<button class="'+(i.reifen===x[0]?'on':'')+'" data-fertig="reifen:'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div><span class="note" style="margin-top:-6px">− = weniger Runden, + = mehr Runden als geplant</span>'
+  +'<div style="border-top:1px solid var(--line);padding-top:10px" class="row"><label class="grow" for="fertigT"><b style="display:block">Deine Ø Rundenzeit</b><span class="note">steht im Spiel nach dem Rennen · geplant '+(hx.plan.t?fmtT(hx.plan.t):'–')+'</span></label><input id="fertigT" data-f="fertig:t" data-tmask="1" value="'+(i.dt!=null&&hx.plan.t?fmtT(hx.plan.t+i.dt):'')+'" inputmode="numeric" placeholder="0:00.000" autocomplete="off" style="width:104px;'+inp+'"></div>'
+  +'<div style="border-top:1px solid var(--line);padding-top:10px" class="row"><label class="grow" for="fertigR"><b style="display:block">Benzin am Schluss im Tank</b><span class="note">steht im Spiel · daraus rechnen wir deinen echten Verbrauch</span></label><input id="fertigR" data-f="fertig:rest" value="'+(i.rest!=null?String(i.rest).replace('.',','):'')+'" inputmode="decimal" style="width:84px;'+inp+'"><span style="width:22px">L</span></div>'
+  +(st.fertigFehler?'<div class="card" role="alert" style="border-color:rgba(255,77,77,.7)">'+e(st.fertigFehler)+'</div>':'')+'<span class="note">Damit rechnet der Planer beim nächsten Rennen deine Erfahrung mit.</span></div></section>';
+ h+='<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pri full" data-erf="liste:'+e(hx.key)+'">Zu «Meine Strategien»</button><button class="btn full" data-plan="step:7">Zurück zum Planer</button></div>';
+ return h;}
+function fmtT(s){s=Math.max(0,s);var m=Math.floor(s/60),r=Math.round((s-m*60)*1000)/1000;if(r>=60){m++;r=0;}return m+':'+(r<10?'0':'')+r.toFixed(3);}
+// Rundenzeit-Feld (Roger 17.12.2026): nur Ziffern tippen, Doppelpunkt und Punkt setzt das Feld selbst – 145334 = 1:45.334 (Tausendstel)
+function tMaske(v){var d=String(v||'').replace(/\D/g,'').slice(0,6);return d.length<2?d:d.length<4?d[0]+':'+d.slice(1):d[0]+':'+d.slice(1,3)+'.'+d.slice(3);}
+function tLesen(v){var d=String(v||'').replace(/\D/g,'').slice(0,6);if(!d)return null;d=(d+'000000').slice(0,6);var ss=+d.slice(1,3);if(ss>59)return NaN;return +d[0]*60+ss+(+d.slice(3,6))/1000;}
+function fmtMin(s){var m=Math.floor(s/60),r=Math.round(s-m*60);if(r===60){m++;r=0;}return m+':'+(r<10?'0':'')+r;}
+function fmtS(s){var x=Math.round(s*10)/10;return (x%1===0?String(x):x.toFixed(1)).replace('.',',')+' s';}
+// kleine Sekundenwerte (Profi-Werte) mit bis zu 3 Stellen, ohne Rundungsfehler in der Anzeige
+function fmtK(s){var x=Math.round(s*1000)/1000;return String(x).replace('.',',')+' s';}
+function fmtL(l){var x=Math.round(l*10)/10;return (x%1===0?String(x):x.toFixed(1)).replace('.',',')+' L';}
+function parseT(x){x=String(x||'').trim().replace(',','.');var m=x.match(/^(\d+):(\d+(?:\.\d+)?)$/);if(m)return +m[1]*60+(+m[2]);var n=parseFloat(x);return isFinite(n)?n:0;}
+function pitLoss(P){return Math.max(0,P.pitIn-P.pitTrack);}
+function cons(P){return P.v/10;}
+// Profi-Werte (Roger 17.12.2026 23:56: «Guter tipp … kannst du so mal bauen»): alle freiwillig, 0 = Rechnung wie bisher.
+// Reifenabbau pro Mischung (s pro Runde Reifenalter), Gewicht (s pro 10 L im Tank), Spar-Modus (−L und +s pro Runde).
+// Kalte Reifen nach dem Wechsel (P.outlap) gibt es in der Lounge nicht – immer Reifenwärmer (Roger 18.12.2026 22:39); der Wert bleibt im Rechner, ist aber immer 0.
+function sparAn(P){return (P.sparL||0)>0&&(P.sparL||0)<cons(P);}
+function cvM(P,m){return m&&sparAn(P)?Math.round((cons(P)-P.sparL)*1000)/1000:cons(P);}
+function dtM(P,m){return m&&sparAn(P)?(P.sparT||0):0;}
+function degOf(P,c){var x=P.comps[c];return x&&x.deg>0?x.deg:0;}
+// Reserve: immer 1 Runde mit normalem Verbrauch
+function reserve(P){return cons(P);}
+function tankRunden(P,m){return Math.max(0,Math.floor((TANK-reserve(P))/cvM(P,m)+1e-9));}
+// Start-Benzin (Schritt 3): so viel ist beim Start im Tank. Schritt 6 übernimmt diesen Wert, solange dort nichts anderes steht.
+function startS0(P){return Math.min(TANK,Math.max(0,+P.startMax||TANK));}
+function ownStart(P){return P.ownS0==null?startS0(P):P.ownS0;}
+function startRunden(P,m){return Math.max(0,Math.floor((startS0(P)-reserve(P))/cvM(P,m)+1e-9));}
+function modi(P){var M=[{cv:cvM(P,0),dt:0,F:tankRunden(P,0)}];if(sparAn(P))M.push({cv:cvM(P,1),dt:dtM(P,1),F:tankRunden(P,1)});return M;}
+// Zeit eines Stints mit L Runden, Reifen vorher a0 Runden alt, Tank beim Start des Stints = L×cv + Reserve
+function stintZeit(t,dt,deg,cv,R,wk,a0,L){return L*(t+dt)+deg*(L*a0+L*(L-1)/2)+wk*(cv*L*(L+1)/2+R*L);}
+function activeComps(P){return COMP.filter(function(c){var x=P.comps[c[0]];return x&&x.on&&x.life>0&&x.t>=20;}).map(function(c){return c[0];});}
+// Eine Strategie rechnen: stints = [{c,n,tyre,spar}] (tyre = beim Stopp davor Reifen wechseln). Rechnet Runde für Runde und gibt den Rechenweg zurück.
+function rechne(P,stints,s0){
+ var R=reserve(P),pl=pitLoss(P),wk=(P.wkg||0)/10,ol=P.outlap||0,T=0,warn=[],stops=[],tl=0,laps=0,weg=[],auto=(s0==null||s0===''),fuel=0,fuelStart=0,fuelTotal=0,vorl=0;
+ stints.forEach(function(s,i){var x=P.comps[s.c]||{life:0,t:0},m=s.spar&&sparAn(P)?1:0,cv=cvM(P,m),ch=i===0||s.tyre!==false;
+  if(i===0){fuelStart=auto?s.n*cv+R:+s0;fuel=fuelStart;
+   if(fuelStart>TANK+1e-9)warn.push('Start: '+fmtL(fuelStart)+' – der Tank fasst nur '+TANK+' Liter.');
+   if(fuelStart<s.n*cv+R-1e-9)warn.push('Start: '+fmtL(fuelStart)+' reichen nicht für Stint 1 – '+s.n+' Runden brauchen '+fmtL(s.n*cv+R)+' (mit 1 Runde Reserve).');
+   tl=0;}
+  else{var need=s.n*cv+R,last=i===stints.length-1,vor=tankMenge(fuel,need,ch&&!s.nf,last),hand=s.tank!=null&&isFinite(s.tank),refuel=hand?Math.max(0,+s.tank):vor,fz=FUEL_S*refuel,dur=pl+Math.max(ch?TYRE_S:0,fz);T+=dur;
+   var st0={lap:laps,refuel:refuel,rest:fuel,ch:ch,fz:fz,dur:dur,pl:pl,c:s.c,spar:!!m,frei:hand?0:Math.max(0,refuel-Math.max(0,need-fuel)),vor:vor,hand:hand,last:last,nf:!hand&&!!s.nf&&ch&&!last&&tankMenge(fuel,need,true,false)-vor>0.05};stops.push(st0);weg.push({stop:st0,nr:i});
+   if(fuel+refuel>TANK+1e-9)warn.push('Stopp '+i+': '+fmtL(refuel)+' nachtanken passt nicht in den Tank ('+TANK+' L) – Platz hat es noch für '+fmtL(Math.max(0,Math.floor((TANK-fuel)*10+1e-9)/10))+'.');
+   else if(hand&&fuel+refuel<need-1e-9)warn.push('Stopp '+i+': '+fmtL(refuel)+' tanken reicht nicht für Stint '+(i+1)+' – es braucht mindestens '+fmtL(Math.ceil((need-fuel)*10-1e-9)/10)+' (mit 1 Runde Reserve).');
+   fuel=Math.min(TANK,fuel+refuel);if(ch)tl=0;}
+  var a0=tl,deg=degOf(P,s.c),t0=(x.t||0)+dtM(P,m),base=s.n*t0,dg=0,wt=0,ob=(i>0&&ch&&s.n>0)?ol:0;
+  for(var k=0;k<s.n;k++){dg+=deg*(a0+k);wt+=wk*(fuel-k*cv);}
+  tl=a0+s.n;
+  var plus1=i===stints.length-1?1:0;if(x.life&&tl>x.life+plus1)warn.push('Stint '+(i+1)+': '+compOf(s.c)[1]+' hält nur '+x.life+' Runden (gefahren '+tl+(plus1?' – im letzten Stint geht höchstens 1 Runde mehr':'')+').');
+  var dt=base+dg+wt+ob;weg.push({stint:s,nr:i+1,von:laps+1,bis:laps+s.n,t:x.t||0,t0:t0,dt:dt,base:base,dg:dg,wt:wt,ob:ob,spar:!!m,cv:cv,deg:deg,ueber:x.life&&tl>x.life?tl-x.life:0,alter:tl,life:x.life});
+  // Zeit nach der vorletzten Runde (bei 1 Runde im letzten Stint gehört der Stopp zur letzten Runde)
+  if(i===stints.length-1&&s.n>0)vorl=s.n===1?T-(i>0?stops[stops.length-1].dur:0):T+dt-(t0+deg*(a0+s.n-1)+wk*(fuel-(s.n-1)*cv));
+  T+=dt;laps+=s.n;fuel-=s.n*cv;fuelTotal+=s.n*cv;});
+ return {T:T,laps:laps,stops:stops,warn:warn,weg:weg,fuelStart:fuelStart,fuelTotal:fuelTotal,auto:auto,rest:fuel,vor:vorl};
+}
+// Schlau tanken (Roger 18.12.2026 17:15): «den Tank immer so aufteilen, dass man nicht unnötig Zeit verliert … nicht bei einem Stopp nichts nachtanken und beim nächsten Stopp dann 50 Liter».
+// Ein Reifenwechsel dauert 32 s; so lange kann gleichzeitig getankt werden: bis FREI Liter (32 ÷ 0,9 = 35,5 L) kosten keine Zeit.
+// Regel: bei jedem Reifenwechsel mindestens so viel, wie der nächste Stint braucht, und sonst so viel, wie in die 32 s passt (höchstens bis voll).
+// Beim letzten Stopp nur so viel, wie es bis ins Ziel braucht. Ohne Reifenwechsel nur, was nötig ist.
+function auf01(x){return Math.ceil(x*10-1e-6)/10;}
+// Nur ganze Liter (Roger 19.12.2026 01:23: «liter kõnnen nur immer ganze getankt werde akso eine angabe von 37.5 nachtanken ist sinlos wenn dann nur immer ganze liter»)
+function frei(){return Math.floor(TYRE_S/FUEL_S+1e-9);}
+function noetig(fuel,need){return Math.max(0,Math.ceil(need-fuel-1e-9));}
+function tankMenge(fuel,need,ch,letzter){var r=noetig(fuel,need);if(ch&&!letzter)r=Math.max(r,Math.min(frei(),Math.floor(TANK-fuel+1e-9)));return r;}
+// Nach dem Stopp zählt das echte Benzin (auch das Aufgerundete unter 1 L).
+// Rechenkern: probiert alle Möglichkeiten durch (jede Mischung, jede Stint-Länge, Reifen behalten oder wechseln, Spar-Modus ja/nein) und merkt sich die schnellste.
+// Zustand an jeder Box: Runden, Stopps, Reifen (Mischung, Alter) und Benzin über dem Bedarf («Überschuss»). Ohne Überschuss (der Normalfall) zählt nur Runden/Stopps/Reifen (Teil Z),
+// mit Überschuss (Start-Benzin, gratis getankt beim Reifenwechsel) zusätzlich das Benzin (Teil X, genau auf 0,01 L).
+// o = {ac, life, lt, deg, modes:[{cv,dt,F}], R, wk, out, pl, NM, maxAge, minK, seeds:[[runden, mischung, reifenalter, zeit, modus, überschuss]]}
+function dpCore(o){
+ var C=o.ac.length,life=o.life,lt=o.lt,dg=o.deg,NM=o.NM,pl=o.pl,MO=o.modes,R=o.R,wk=o.wk,ol=o.out,minK=o.minK==null?MIN_STOPS:o.minK,KM=o.kmax==null?KMAX:o.kmax,FR=frei();
+ var A=Math.min(Math.max.apply(null,life),NM+(o.maxAge||0))+1,K1=KM+1,SZ=(NM+1)*K1*C*A;
+ // md: Bit 1 = Spar-Modus, Bit 2 = beim Stopp davor nur das Nötige getankt (nur mit Gewicht)
+ var f=new Float64Array(SZ).fill(Infinity),pv=new Int32Array(SZ).fill(-1),md=new Int8Array(SZ),org=new Map();
+ var mB=new Float64Array((NM+1)*K1).fill(Infinity),mI=new Int32Array((NM+1)*K1).fill(-1);
+ function ix(i,k,c,a){return ((i*K1+k)*C+c)*A+a;}
+ function put(j,v,from,i,k,m){if(v<f[j]){f[j]=v;pv[j]=from;md[j]=m;var q=i*K1+k;if(v<mB[q]){mB[q]=v;mI[q]=j;}}}
+ // Einstieg in Teil Z aus Teil X oder vom Start: Herkunft merken (x = Zustand in X, z = Zustand in Z, sg = ein Stück dazwischen)
+ function putS(i,k,c,a,v,m,x,z,sg){if(i>NM||k>KM||a<1||a>=A)return;var j=ix(i,k,c,a);if(v<f[j]){f[j]=v;pv[j]=-1;md[j]=m;org.set(j,[x,z,sg]);var q=i*K1+k;if(v<mB[q]){mB[q]=v;mI[q]=j;}}}
+ // Teil X: Zustände mit Benzin-Überschuss
+ var XK=new Map(),Xi=[],Xk=[],Xe=[],Xv=[],Xx=[],Xz=[],Xs=[],XL=[];for(var t0=0;t0<=NM;t0++)XL.push([]);
+ function xkey(i,k,e){return (i*K1+k)*40001+Math.round(e*100)+20000;}
+ function addX(i,k,e,v,x,z,sg){if(i>NM||k>KM)return -1;var key=xkey(i,k,e),n=XK.get(key);
+  if(n===undefined){n=Xi.length;XK.set(key,n);Xi.push(i);Xk.push(k);Xe.push(Math.round(e*100)/100);Xv.push(v);Xx.push(x);Xz.push(z);Xs.push(sg);XL[i].push(n);return n;}
+  if(v<Xv[n]){Xv[n]=v;Xx[n]=x;Xz[n]=z;Xs[n]=sg;}return n;}
+ function code(c,L,m,nf,keep){return (((c*1024+L)*2+m)*2+(nf?1:0))*2+(keep?1:0);}
+ function zeit0(c,m,a0,L,Fs){var M=MO[m];return L*(lt[c]+M.dt)+dg[c]*(L*a0+L*(L-1)/2)+wk*(L*Fs-M.cv*L*(L-1)/2);}
+ // Reifen behalten und tanken (nur wenn wirklich getankt werden muss): gesammelt je Runde, Stopps, Mischung und Reifenalter, je Benzinstand nur der schnellste Weg
+ var EM=Math.round(TANK*100)+2,KG=[],Ke=[],Kw=[],Kx=[],Kz=[],Ks=[];for(var t1=0;t1<=NM;t1++)KG.push(new Map());
+ function behalten(i,k,c,a,e,v,x,z,sg){if(i>=NM||k+1>KM||a<1||a>=A||a>life[c])return;
+  var g=(k*C+c)*A+a,ei=Math.round(e*100),mp=KG[i].get(g),w=v-FUEL_S*e;if(!mp){mp=new Map();KG[i].set(g,mp);}
+  var n=mp.get(ei);if(n===undefined){mp.set(ei,Ke.length);Ke.push(e);Kw.push(w);Kx.push(x);Kz.push(z);Ks.push(sg);}
+  else if(w<Kw[n]){Kw[n]=w;Kx[n]=x;Kz[n]=z;Ks[n]=sg;}}
+ // Reifen behalten aus einer Gruppe: Einträge mit gleichem Bruchteil (Benzin unterscheidet sich um ganze Liter) tanken auf genau denselben Stand auf –
+ // dort zählt nur der schnellste (Zeit − 0,9 s pro Liter). Je Bruchteil nach Benzin sortiert (Prüfer 5, Runde 4: bei ganzen Litern nur so exakt).
+ var KC=[];for(var t2=0;t2<=NM;t2++)KC.push(null);
+ // Zusätzlich: ein Eintrag mit frischeren oder gleich alten Reifen (gleiche Mischung, gleich viele Stopps), gleichem Bruchteil, weniger oder gleich viel Benzin
+ // und nicht langsamer (Zeit − 0,9 s pro Liter) schlägt einen anderen – er kann alles genau gleich machen. Reifen-Zustände in Teil Z zählen mit (Benzin 0).
+ function klassen(i){if(KC[i])return KC[i];var res=new Map(),gs=[];KG[i].forEach(function(mp,g){gs.push(g);});gs.sort(function(x,y){return x-y;});
+  var best=new Map();
+  gs.forEach(function(g){var a=g%A,r1=(g-a)/A,c=r1%C,k=(r1-c)/C,kc=k*C+c,mp=KG[i].get(g),cls=new Map(),bz=best.get(kc);if(!bz){bz=new Map();best.set(kc,bz);}
+   for(var a0=1;a0<=a;a0++){var vz=f[ix(i,k,c,a0)];if(vz<Infinity){var b0=bz.get(0);if(!b0){b0=[];bz.set(0,b0);}b0.push([0,vz]);}}
+   mp.forEach(function(id){var ei=Math.round(Ke[id]*100),cl=ei%100,w=Kw[id],bl=bz.get(cl);
+    if(bl){for(var q=0;q<bl.length;q++)if(bl[q][0]<=ei&&bl[q][1]<=w)return;}
+    var l=cls.get(cl);if(!l){l=[];cls.set(cl,l);}l.push(id);});
+   var arr=[];cls.forEach(function(l,cl){l.sort(function(p,q){return Ke[p]-Ke[q];});arr.push({cl:cl,ids:l});var bl=bz.get(cl);if(!bl){bl=[];bz.set(cl,bl);}
+    l.forEach(function(id){bl.push([Math.round(Ke[id]*100),Kw[id]]);});});res.set(g,arr);});return KC[i]=res;}
+ function behaltenRunde(i){klassen(i).forEach(function(arr,g){var a=g%A,r1=(g-a)/A,c=r1%C,k=(r1-c)/C,fz0=f[ix(i,k,c,a)];
+   arr.forEach(function(K){var l=K.ids;
+    for(var m=0;m<MO.length;m++){var M=MO[m],p=0,bw=K.cl===0?fz0:Infinity,bj=-1;
+     for(var L=1;L<=Math.min(M.F,NM-i,life[c]-a);L++){var T=L*M.cv;
+      while(p<l.length&&T-Ke[l[p]]>1e-9){if(Kw[l[p]]<bw){bw=Kw[l[p]];bj=l[p];}p++;}
+      if(bj<0)continue;var e=Ke[bj],r=noetig(R+e,R+T);if(e+r>TANK-R+1e-9)continue;
+      var v2=Kw[bj]+FUEL_S*e+FUEL_S*r+pl+EPS+zeit0(c,m,a,L,R+e+r),e2=Math.round((e+r-T)*100)/100;
+      if(e2<=1e-9)putS(i+L,k+1,c,a+L,v2,m,Kx[bj],Kz[bj],Ks[bj]);
+      else{addX(i+L,k+1,e2,v2,-10-bj,-1,code(c,L,m,0,1));behalten(i+L,k+1,c,a+L,e2,v2,-10-bj,-1,code(c,L,m,0,1));}}}});});}
+ // Reifenwechsel aus einem Zustand mit Überschuss e (x = Zustand in X, z = Zustand in Z).
+ // Getankt wird nach der Regel (so viel, wie in die 32 s passt). Mit Gewicht zusätzlich: nur das Nötige – der Rechner nimmt, was schneller ist (Prüfer 5, 18.12.2026).
+ function wechselVon(i,k,e,v,x,z){if(k+1>KM)return;
+  for(var m=0;m<MO.length;m++){var M=MO[m];
+   for(var L=1;L<=Math.min(M.F,NM-i);L++){var cons=L*M.cv,rn=noetig(R+e,R+cons),platz=Math.floor(TANK-R-e+1e-9),rf=Math.max(rn,Math.min(FR,platz));if(rn>platz)break;
+    for(var nf=0;nf<2;nf++){if(nf&&!(wk>0&&rf>rn))break;var r=nf?rn:rf;
+     var e2=Math.round((e+r-cons)*100)/100,Fs=R+e+r,sc=pl+Math.max(TYRE_S,FUEL_S*r)+EPS+ol,bx=Infinity,bc=-1;
+     for(var c=0;c<C;c++){if(L>life[c])continue;
+      var v2=v+sc+zeit0(c,m,0,L,Fs);
+      if(e2<=1e-9)putS(i+L,k+1,c,L,v2,m+2*nf,x,z,-1);
+      else{if(v2<bx){bx=v2;bc=c;}behalten(i+L,k+1,c,L,e2,v2,x,z,code(c,L,m,nf));}}
+     if(bc>=0)addX(i+L,k+1,e2,bx,x,z,code(bc,L,m,nf));}}}}
+ // Start: erstes Stück (Stint 1 bzw. laufender Stint)
+ o.seeds.forEach(function(s,q){var e=s[5]||0;
+  addX(s[0],0,e,s[3],-1,-1,-2-q);behalten(s[0],0,s[1],s[2],e,s[3],-1,-1,-2-q);});
+ // Welche Zustände mit Benzin-Überschuss noch einen Reifenwechsel brauchen: ein anderer Zustand mit gleich vielen oder weniger Stopps und weniger Benzin
+ // schlägt ihn, wenn er um mehr schneller ist, als das fehlende Benzin je kosten kann (0,9 s pro Liter; mehr Benzin macht mit Gewicht nur langsamer).
+ // Weniger Stopps zählen nur, wenn danach jeder Weg die Mindestzahl Stopps erreicht (minK). (Prüfer 5, 18.12.2026: die frühere Regel «mehr Benzin gewinnt» ist weg – sie stimmt nicht immer.)
+ // Ganze Liter: nur Zustände vergleichen, deren Benzin sich um ganze Liter unterscheidet (gleicher Bruchteil) – dann kostet der fehlende Liter genau 0,9 s.
+ var IM=Math.ceil(TANK)+3,F2=new Float64Array(100*(IM+1)).fill(Infinity),FT=[];
+ function q2(ei){var cl=ei%100,b=cl*(IM+1),m=Infinity;for(var j=Math.floor(ei/100)+1;j>0;j-=j&-j)if(F2[b+j]<m)m=F2[b+j];return m;}
+ function u2(ei,w){var cl=ei%100,b=cl*(IM+1);for(var j=Math.floor(ei/100)+1;j<=IM;j+=j&-j)if(w<F2[b+j]){FT.push(b+j);F2[b+j]=w;}}
+ for(var i=0;i<NM;i++){
+  var li=XL[i].slice().sort(function(a,b){return Xk[a]-Xk[b]||Xe[a]-Xe[b];}),zr=Infinity;
+  for(var u=0,kz=0;u<li.length;){var k0=Xk[li[u]],u0=u;
+   for(;kz<k0;kz++)if(kz+1>=minK&&mB[i*K1+kz]<zr)zr=mB[i*K1+kz];
+   var zk=Math.min(zr,mB[i*K1+k0]),bk=new Map();
+   for(;u<li.length&&Xk[li[u]]===k0;u++){var n=li[u],ei=Math.max(0,Math.min(EM,Math.round(Xe[n]*100))),cl=ei%100,ww=Xv[n]-FUEL_S*Xe[n],bc0=bk.get(cl);
+    if((cl===0&&ww>=zk)||(bc0!=null&&ww>=bc0)||ww>=q2(ei))continue;bk.set(cl,bc0==null?ww:Math.min(bc0,ww));wechselVon(i,k0,Xe[n],Xv[n],n,-1);}
+   if(k0+1>=minK)for(var p3=u0;p3<u;p3++){var n3=li[p3];u2(Math.max(0,Math.min(EM,Math.round(Xe[n3]*100))),Xv[n3]-FUEL_S*Xe[n3]);}}
+  FT.forEach(function(j){F2[j]=Infinity;});FT.length=0;
+  behaltenRunde(i);
+  // Teil Z: ohne Überschuss
+  for(var k=0;k<KM;k++){var q=i*K1+k;if(mB[q]===Infinity)continue;
+   wechselVon(i,k,0,mB[q],-1,mI[q]);
+   for(var m=0;m<MO.length;m++){var M=MO[m];
+    for(var c3=0;c3<C;c3++)for(var a=1;a<=Math.min(life[c3],A-1);a++){var v=f[ix(i,k,c3,a)];if(v===Infinity)continue;
+     for(var L3=1;L3<=Math.min(M.F,NM-i,life[c3]-a);L3++){var r3=noetig(R,R+L3*M.cv);if(R+r3>TANK+1e-9)break;var fz3=FUEL_S*r3;if(ol===0&&fz3>=TYRE_S)break;
+      var v3=v+pl+fz3+EPS+zeit0(c3,m,a,L3,R+r3),e3=Math.round((r3-L3*M.cv)*100)/100,j3=ix(i,k,c3,a);
+      if(e3<=1e-9)put(ix(i+L3,k+1,c3,a+L3),v3,j3,i+L3,k+1,m);
+      else{addX(i+L3,k+1,e3,v3,-1,j3,code(c3,L3,m,0,1));behalten(i+L3,k+1,c3,a+L3,e3,v3,-1,j3,code(c3,L3,m,0,1));}}}}}}
+ // Weg zurück
+ function segOf(g){var kp=g%2,g1=(g-kp)/2,nf=g1%2,g2=(g1-nf)/2,m=g2%2,r=(g2-m)/2,L=r%1024,s={c:o.ac[(r-L)/1024],n:L,tyre:!kp,spar:m===1};if(nf)s.nf=true;return s;}
+ function seedSeg(q){var z=o.seeds[q];return {c:o.ac[z[1]],n:z[0],tyre:true,spar:(z[4]||0)===1};}
+ function stueck(sg){return sg>=0?segOf(sg):seedSeg(-2-sg);}
+ function vor(x,z,sg){var pre=x>=0?pfadX(x):x<=-10?vor(Kx[-10-x],Kz[-10-x],Ks[-10-x]):z>=0?planZ(z):[];if(sg!==-1)pre.push(stueck(sg));return pre;}
+ function pfadX(n){return vor(Xx[n],Xz[n],-1).concat([stueck(Xs[n])]);}
+ function planZ(j){var out=[];while(j>=0){var a5=j%A,r1=(j-a5)/A,c5=r1%C,r2=(r1-c5)/C,k5=r2%K1,i5=(r2-k5)/K1,p=pv[j],i0=0,pre=null;
+   if(p>=0){var ap=p%A,rp=(p-ap)/A,cp=rp%C,rp2=(rp-cp)/C,kp=rp2%K1;i0=(rp2-kp)/K1;}
+   else{var og=org.get(j);pre=vor(og[0],og[1],og[2]);i0=pre.reduce(function(t,x){return t+x.n;},0);}
+   var s5={c:o.ac[c5],n:i5-i0,tyre:a5===i5-i0,spar:(md[j]&1)===1};if(md[j]&2)s5.nf=true;
+   out.unshift(s5);if(pre){out=pre.concat(out);break;}j=p;}
+  return out;}
+ // Schnellster Weg zu N Runden mit k Stopps (aus beiden Teilen)
+ function best(N,k){var v=Infinity,bj=-1,bx=-1;
+  if(N<=NM&&k<=KM){for(var c4=0;c4<C;c4++)for(var a4=1;a4<A;a4++){var j=ix(N,k,c4,a4);if(f[j]<v){v=f[j];bj=j;}}
+   XL[N].forEach(function(n){if(Xk[n]===k&&Xv[n]<v){v=Xv[n];bx=n;bj=-1;}});}
+  if(v===Infinity)return null;
+  return {v:v,plan:function(){var x=bx>=0?pfadX(bx):planZ(bj);x[0].tyre=true;return x;}};}
+ // Schnellster Weg genau bis Runde N mit kmin…kmax Stopps, bei dem Runde N−1 vor «limit» fertig ist (sonst ist das Rennen schon nach Runde N−1 aus).
+ // Der letzte Stopp tankt nur, was es bis ins Ziel braucht. Hat der letzte Stint nur 1 Runde, gehört der Stopp zur Runde N. (Prüfer 5, 18.12.2026)
+ // Letzter Stint mindestens «ml» Runden; die Reifen dürfen dort «plus» Runden länger als «hält» fahren (Roger 18.12.2026 22:41: «wegen einer Runde kurz vor
+ // Schluss muss man keinen Boxenstopp mehr empfehlen, auch wegen 2 Runden … wenn der Reifen jetzt 15 Runden hält, dann kann man auch noch eine 16. fahren»).
+ function ziel(N,kmin,kmax,limit,ml,plus){var bv=Infinity,bp=null;kmin=Math.max(1,kmin);kmax=Math.min(kmax,KM);ml=ml||1;plus=plus||0;
+  function nimm(T,pre,mk){if(pre<limit-1e-6&&T<bv){bv=T;bp=mk;}}
+  for(var i=0;i<N&&N<=NM;i++){var L=N-i;if(L<ml)continue;
+   for(var m=0;m<MO.length;m++){var M=MO[m];if(L>M.F)continue;var cons=L*M.cv,sp=m===1,r0=noetig(R,R+cons),okZ=R+r0<=TANK+1e-9;
+    var letzte=function(c,a0,Fs){return lt[c]+M.dt+dg[c]*(a0+L-1)+wk*(Fs-M.cv*(L-1));};
+    for(var k=kmin-1;k<=kmax-1&&okZ;k++){var q=i*K1+k;
+     if(mB[q]<Infinity){var v=mB[q],sc=pl+Math.max(TYRE_S,FUEL_S*r0)+EPS+ol;
+      for(var c=0;c<C;c++){if(L>life[c]+plus)continue;var T=v+sc+zeit0(c,m,0,L,R+r0);
+       nimm(T,L===1?v:T-letzte(c,0,R+r0),{z:mI[q],seg:{c:o.ac[c],n:L,tyre:true,spar:sp}});}}
+     for(var c2=0;c2<C;c2++)for(var a=1;a<=Math.min(life[c2]+plus-L,A-1);a++){var j=ix(i,k,c2,a),v2=f[j];if(v2===Infinity)continue;
+      var T2=v2+pl+FUEL_S*r0+EPS+zeit0(c2,m,a,L,R+r0);
+      nimm(T2,L===1?v2:T2-letzte(c2,a,R+r0),{z:j,seg:{c:o.ac[c2],n:L,tyre:false,spar:sp}});}}
+    XL[i].forEach(function(n){var k=Xk[n];if(k+1<kmin||k+1>kmax)return;var e=Xe[n],v=Xv[n],r=noetig(R+e,R+cons);if(e+r>TANK-R+1e-9)return;var Fs=R+e+r,sc=pl+Math.max(TYRE_S,FUEL_S*r)+EPS+ol;
+     for(var c=0;c<C;c++){if(L>life[c]+plus)continue;var T=v+sc+zeit0(c,m,0,L,Fs);
+      nimm(T,L===1?v:T-letzte(c,0,Fs),{x:n,seg:{c:o.ac[c],n:L,tyre:true,spar:sp}});}});
+    klassen(i).forEach(function(arr,g){var a=g%A,r1=(g-a)/A,c=r1%C,k=(r1-c)/C;if(k+1<kmin||k+1>kmax||a+L>life[c]+plus)return;
+     arr.forEach(function(K){var bw=Infinity,bj=-1;for(var p=0;p<K.ids.length&&cons-Ke[K.ids[p]]>1e-9;p++){var id0=K.ids[p];if(L===1&&Kw[id0]+FUEL_S*Ke[id0]>=limit-1e-6)continue;if(Kw[id0]<bw){bw=Kw[id0];bj=id0;}}if(bj<0)return;
+      var id=bj,e=Ke[id],r=noetig(R+e,R+cons);if(e+r>TANK-R+1e-9)return;var v=Kw[id]+FUEL_S*e,T=v+pl+FUEL_S*r+EPS+zeit0(c,m,a,L,R+e+r);
+      nimm(T,L===1?v:T-letzte(c,a,R+e+r),{kid:id,seg:{c:o.ac[c],n:L,tyre:false,spar:sp}});});});}}
+  if(!bp)return null;
+  return {v:bv,plan:function(){var pre=bp.z!=null?planZ(bp.z):bp.x!=null?pfadX(bp.x):vor(Kx[bp.kid],Kz[bp.kid],Ks[bp.kid]);var out=pre.concat([JSON.parse(JSON.stringify(bp.seg))]);out[0].tyre=true;return out;}};}
+ return {best:best,ziel:ziel};
+}
+// Empfehlung: Zeitrennen – Schluss ist nach der Runde, mit der 100 Minuten erreicht sind.
+var _eKey='',_eRes=null;
+function empfehlung(P){
+ var ac=activeComps(P),pl=pitLoss(P),R=reserve(P),wk=(P.wkg||0)/10,MO=modi(P),S0=startS0(P);
+ if(!ac.length||MO[0].F<1)return null;
+ var key=JSON.stringify([ac.map(function(c){return [c,P.comps[c].life,P.comps[c].t,degOf(P,c)];}),P.v,P.pitIn,P.pitTrack,S0,P.outlap||0,P.wkg||0,sparAn(P)?[P.sparL,P.sparT||0]:0]);
+ if(key===_eKey)return _eRes;
+ var life=ac.map(function(c){return P.comps[c].life;}),lt=ac.map(function(c){return P.comps[c].t;}),dg=ac.map(function(c){return degOf(P,c);});
+ var NM=Math.ceil(RACE_S/Math.min.apply(null,lt)),seeds=[];
+ // Stint 1 fährt mit dem Start-Benzin (S0)
+ for(var m=0;m<MO.length;m++){var M=MO[m],F0=startRunden(P,m);
+  for(var c=0;c<ac.length;c++)for(var L=1;L<=Math.min(F0,life[c],NM);L++)seeds.push([L,c,L,L*(lt[c]+M.dt)+dg[c]*L*(L-1)/2+wk*(L*S0-M.cv*L*(L-1)/2),m,Math.round((S0-R-L*M.cv)*100)/100]);}
+ var res=null,oo={ac:ac,life:life,lt:lt,deg:dg,modes:MO,R:R,wk:wk,out:P.outlap||0,pl:pl,NM:NM,seeds:seeds};
+ function plan7(z){if(!z)return null;var st7=z.plan();delete st7[st7.length-1].nf;var r7=rechne(P,st7,S0);r7.stints=st7;r7.k=st7.length-1;return r7.warn.length?null:r7;}
+ if(seeds.length){var D=dpCore(oo);
+  // Rundenzahl N: die erste Runde, nach der auch die schnellste Strategie über 100 Minuten ist
+  var N=0;
+  for(var n=1;n<=NM;n++){var bv=Infinity;for(var k6=MIN_STOPS;k6<=KMAX;k6++){var b6=D.best(n,k6);if(b6&&b6.v<bv)bv=b6.v;}
+   if(bv>=RACE_S&&bv<Infinity){N=n;break;}}
+  // Schluss-Regeln (Roger 18.12.2026 22:41): letzter Stint mindestens 3 Runden (nur wenn es gar nicht anders geht kürzer), Reifen dort 1 Runde über «hält» erlaubt.
+  // Wunsch-Reihenfolge: (1) Runde N−1 vor 100:00 fertig, (2) ohne diese Prüfung, (3)/(4) dasselbe mit kürzerem Schluss-Stint.
+  function zz(n,k0,k1){var w=[[RACE_S,3],[Infinity,3],[RACE_S,1],[Infinity,1]];for(var q=0;q<w.length;q++){var z=D.ziel(n,k0,k1,w[q][0],w[q][1],1),r=plan7(z);if(r)return r;}return null;}
+  function opt3(n){if(n<1||n>NM)return null;var z=D.ziel(n,MIN_STOPS,KMAX,Infinity,3,1)||D.ziel(n,MIN_STOPS,KMAX,Infinity,1,1);return z?z.v:null;}
+  // Rundenzahl mit den Schluss-Regeln nachprüfen: die erste Runde, nach der auch die schnellste Strategie über 100 Minuten ist
+  // Geht das Rennen nur dank «Reifen 1 Runde länger am Schluss», gibt es oben kein N: dann bei der längsten möglichen Runde suchen (Prüfer 5, Runde 3)
+  if(!N){for(var n9=NM;n9>=1&&!N;n9--){for(var k9=MIN_STOPS;k9<=KMAX;k9++)if(D.best(n9,k9)){N=n9;break;}}}
+  if(N){var N3=N,v3=opt3(N3);while(v3!=null&&v3<RACE_S&&N3<NM){N3++;v3=opt3(N3);}
+   if(v3!=null&&v3>=RACE_S){while(N3>1){var v4=opt3(N3-1);if(v4!=null&&v4>=RACE_S)N3--;else break;}N=N3;}}
+  var bst=N?zz(N,MIN_STOPS,KMAX):null;
+  if(N&&!bst){var bb=null;for(var k7=MIN_STOPS;k7<=KMAX;k7++){var b7=D.best(N,k7);if(b7&&(!bb||b7.v<bb.v))bb=b7;}if(bb){bst=plan7(bb);}}
+  if(bst){res={N:N,best:bst};var altC=null;
+   // Andere Möglichkeiten: die schnellste mit weniger Stopps und die schnellste mit 1 Stopp mehr – erst rechnen, wenn sie gebraucht werden (Schritt 5)
+   Object.defineProperty(res,'alt',{enumerable:true,get:function(){if(altC)return altC;var alt=[];
+    if(bst.k-1>=MIN_STOPS){var a1=zz(N,MIN_STOPS,bst.k-1);if(a1)alt.push(a1);}
+    if(bst.k+1<=KMAX){var D2=dpCore(Object.assign({},oo,{minK:bst.k+1,kmax:bst.k+1})),w2=[[RACE_S,3],[Infinity,3],[RACE_S,1],[Infinity,1]],a2=null;
+     for(var q2=0;q2<w2.length&&!a2;q2++)a2=plan7(D2.ziel(N,bst.k+1,bst.k+1,w2[q2][0],w2[q2][1],1));if(a2)alt.push(a2);}
+    return altC=alt;}});Object.defineProperty(res,'altFertig',{get:function(){return !!altC;}});}}
+ _eKey=key;_eRes=res;return res;
+}
+// Im Rennen: Verbrauch pro Stint (normal oder Spar-Modus); alte gespeicherte Rennen kennen nur einen Verbrauch
+function liveFix(L){if(L&&L.cvN==null){L.cvN=L.cv||3;L.cvS=L.cv||3;}if(L&&!L.orig&&st.plan){var p0=L.stops.length&&L.stops[0].plan?L.stops[0].plan:L.plan,f0=L.fuel0!=null?L.fuel0:Math.round(((L.stops.length?L.stops[0].vorher+L.stops[0].lap*L.cvN:L.fuel+L.lap*L.cvN))*10)/10;L.fuel0=f0;L.orig=liveOrig(st.plan,p0,f0);}return L;}
+function liveCv(P,j){var L=liveFix(P.live),s=L.plan[j];return s&&s.spar&&sparAn(P)?L.cvS:L.cvN;}
+// Im Rennen: Rest des Rennens neu rechnen – ab jetzt (Runde, Benzin im Tank, Reifenalter), bis zum Rennende L.N.
+function restNeu(P){
+ var L=liveFix(P.live),LC=liveCalc(P),cur=LC.cur,pl=L.plan,c0=pl[cur].c,ac=activeComps(P);
+ if(ac.indexOf(c0)<0){var x0=P.comps[c0];if(!x0||!(x0.life>0)||!(x0.t>=20))return false;ac=ac.concat([c0]);}
+ var life=ac.map(function(c){return P.comps[c].life;}),lt=ac.map(function(c){return P.comps[c].t;}),dg=ac.map(function(c){return degOf(P,c);});
+ var R=L.cvN,wk=(P.wkg||0)/10,MO=[{cv:L.cvN,dt:0,F:Math.floor((TANK-R)/L.cvN+1e-9)}];
+ if(sparAn(P))MO.push({cv:L.cvS,dt:P.sparT||0,F:Math.floor((TANK-R)/L.cvS+1e-9)});
+ var m0=pl[cur].spar&&sparAn(P)?1:0,cv0=MO[m0].cv,NM=L.N-L.lap;if(NM<1||MO[0].F<1)return false;
+ var Fx=Math.floor((L.fuel-R)/cv0+1e-9),age0=L.lap-LC.ts,ci=ac.indexOf(c0),seeds=[];
+ // Der laufende Stint geht noch x Runden weiter (mit dem Benzin, das jetzt im Tank ist)
+ var eben=L.stops.length&&L.stops[L.stops.length-1].lap===L.lap;
+ for(var x=0;x<=Math.min(Math.max(Fx,0),life[ci]-age0,NM);x++){if(age0+x<1||(x===0&&eben))continue;
+  seeds.push([x,ci,age0+x,x*(lt[ci]+MO[m0].dt)+dg[ci]*(x*age0+x*(x-1)/2)+wk*(x*L.fuel-cv0*x*(x-1)/2),m0,Math.round((L.fuel-R-x*cv0)*100)/100]);}
+ var minK=L.stops.length?0:MIN_STOPS,bb=null;
+ // Ohne Stopp ins Ziel geht auch, wenn kein Weiterfahren mit späterem Stopp möglich ist (z. B. Reifen am Schluss 1 Runde über «hält»; Prüfung 19.12.2026)
+ var D=seeds.length?dpCore({ac:ac,life:life,lt:lt,deg:dg,modes:MO,R:R,wk:wk,out:P.outlap||0,pl:pitLoss(P),NM:NM,maxAge:age0,seeds:seeds,minK:minK}):{ziel:function(){return null;}};
+ // Schluss-Regeln wie im Planer: ohne weiteren Stopp ins Ziel (Reifen dort 1 Runde über «hält» erlaubt) oder letzter Stint mindestens 3 Runden; geht beides nicht, auch kürzer
+ if(minK===0&&Fx>=NM&&age0+NM<=life[ci]+1&&age0+NM>=1){var v0=NM*(lt[ci]+MO[m0].dt)+dg[ci]*(NM*age0+NM*(NM-1)/2)+wk*(NM*L.fuel-cv0*NM*(NM-1)/2);bb={v:v0,plan:function(){return [{c:c0,n:NM,tyre:true,spar:m0===1}];}};}
+ var z3=D.ziel(NM,Math.max(1,minK),KMAX,Infinity,3,1);if(z3&&(!bb||z3.v<bb.v))bb=z3;
+ if(!bb)bb=D.ziel(NM,Math.max(1,minK),KMAX,Infinity,1,1);
+ if(!bb)return false;
+ var seg=bb.plan(),np=pl.slice(0,cur),cs=JSON.parse(JSON.stringify(pl[cur])),drv=cs.drv||(cur%2?2:1);
+ cs.n=(L.lap-LC.starts[cur])+seg[0].n;np.push(cs);
+ for(var s=1;s<seg.length;s++){drv=P.team?(drv===1?2:1):1;var ns={c:seg[s].c,n:seg[s].n,tyre:seg[s].tyre,spar:!!seg[s].spar,drv:drv};if(seg[s].nf)ns.nf=true;np.push(ns);}
+ delete np[np.length-1].nf;L.plan=np;return true;
+}
+// ---- Anzeige
+function reifenLeiter(){return '<div style="display:flex;flex-direction:column;gap:8px"><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px">'+COMP.map(function(c){return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:40px;height:40px;border-radius:50%;border:5px solid '+c[2]+';display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:15px">'+c[0]+'</span><span style="font-size:11.5px;text-align:center;line-height:1.15">'+c[1]+'</span></div>';}).join('')+'</div>'
+ +'<div style="height:8px;border-radius:5px;background:linear-gradient(90deg,#B98CFF,#FF6B6B,#FFBE32,#38C7F2,#E6EEF8)"></div>'
+ +'<div class="row" style="justify-content:space-between;font-size:12.5px;font-weight:700"><span>← mehr Grip, schneller</span><span>hält länger →</span></div></div>';}
+function stepper(cur){return '<div class="card" style="padding:10px 6px"><div style="display:flex;justify-content:space-between;gap:2px">'+STEPS.map(function(s,i){var n=i+1,on=n===cur,done=n<cur;
+ return '<button data-plan="step:'+n+'" aria-current="'+(on?'step':'false')+'" style="flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:2px 0;white-space:nowrap;color:'+(on?'#fff':'var(--muted)')+'"><span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:15px;'+(on?'background:var(--blue);color:#04121C':done?'border:2px solid var(--blue);color:#fff':'border:2px solid var(--line2)')+'">'+n+'</span><span style="font-size:min(10.5px,2.75vw);font-weight:'+(on?700:600)+'">'+s+'</span></button>';}).join('')+'</div></div>';}
+function weiter(cur){var h='<div class="row" style="gap:8px">';if(cur>1)h+='<button class="btn" data-plan="step:'+(cur-1)+'" style="flex:0 0 auto">Zurück</button>';if(cur===5){var P=st.plan;h+=P.own?'<button class="btn pri grow" data-plan="step:6">Weiter: '+(ownGleich(P,empfehlung(P))?'Strategie übernehmen':'Anpassen')+'</button>':'<button class="btn pri grow" data-own="take">Weiter: Strategie übernehmen</button>';}
+ else if(cur===6)h+='<button class="btn pri grow" data-plan="step:7">Weiter: Finale Strategie</button>';
+ else if(cur<STEPS.length)h+='<button class="btn pri grow" data-plan="step:'+(cur+1)+'">Weiter: '+STEPS[cur]+'</button>';return h+'</div>';}
+// Ist «meine» Strategie noch genau die Empfehlung? (dann ersetzt «übernehmen» nichts)
+function ownGleich(P,E){var a=P.own;if(!a||!E)return !a;var b=E.best.stints;return P.ownS0==null&&a.length===b.length&&a.every(function(s,i){var x=b[i];return s.c===x.c&&s.n===x.n&&(i===0||(s.tyre!==false)===(x.tyre!==false))&&!!s.spar===!!x.spar&&!!s.nf===!!x.nf&&s.tank==null&&(!P.team||(s.drv||1)===(i%2?2:1));});}
+function dez(v){return v?String(v).replace('.',','):'';}
+function profiKopf(P,n,an){var o=!!P['profi'+n];return '<button data-plan="profi:'+n+'" aria-expanded="'+o+'" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#fff;padding:0;cursor:pointer;text-align:left"><span><b>Profi-Werte</b> <span class="note">freiwillig</span></span><span style="display:flex;gap:8px;align-items:center">'+(an?'<span class="tag blue">aktiv</span>':'')+'<span aria-hidden="true" style="font-size:18px">'+(o?'▴':'▾')+'</span></span></button>';}
+function profiAn2(P){return COMP.some(function(c){return degOf(P,c[0])>0;});}
+function profiAn3(P){return (P.wkg||0)>0||sparAn(P);}
+function sparLegende(stints){return stints.some(function(s){return s.spar;})?'<span class="note" style="margin-top:-6px">Gestreift = Spar-Modus (Lift and Coast)</span>':'';}
+function stintBar(stints){return '<div style="display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line2)">'+stints.map(function(s,i){var c=compOf(s.c);return (i?'<div style="width:4px;background:#070D18;flex:0 0 auto"></div>':'')+'<div style="flex:'+s.n+' 1 0;min-width:0;background:'+(s.spar?'repeating-linear-gradient(135deg,'+c[2]+' 0 7px,rgba(255,255,255,.55) 7px 10px)':c[2])+';color:#06101e;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden">'+s.c+' · '+s.n+'</div>';}).join('')+'</div>';}
+function feld(label,id,val,unit,note){return '<div class="row" style="gap:10px"><label class="grow" for="'+id+'"><b style="display:block">'+label+'</b>'+(note?'<span class="note">'+note+'</span>':'')+'</label><input id="'+id+'" data-f="'+id+'" value="'+e(val)+'" inputmode="decimal" style="width:84px;background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:10px;color:#fff;font-size:16px;text-align:right">'+(unit?'<span style="width:22px">'+unit+'</span>':'')+'</div>';}
+function zeile(l,r,strong){return '<div class="row" style="justify-content:space-between;gap:10px'+(strong?';border-top:1px solid var(--line);padding-top:10px':'')+'"><span'+(strong?' style="font-weight:700"':'')+'>'+l+'</span><b class="num" style="font-family:var(--disp);font-size:'+(strong?22:18)+'px;white-space:nowrap">'+r+'</b></div>';}
+function dot(c){return '<span style="width:30px;height:30px;border-radius:50%;background:'+c[2]+';color:#06101e;display:grid;place-items:center;font-family:var(--disp);font-weight:700;flex:0 0 auto">'+c[0]+'</span>';}
+var PITDOT='<span style="width:30px;height:30px;border-radius:50%;border:2px solid var(--blue);color:var(--blue2);display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:13px;flex:0 0 auto">BOX</span>';
+// Rechenweg: jede Zahl mit ihrer Rechnung
+function rechenweg(P,r){var R=reserve(P),s1=r.weg[0]?r.weg[0].stint:null,cv=r.weg[0]&&r.weg[0].cv?r.weg[0].cv:cons(P),drv=0;
+ var h='<div class="list"><div class="li" style="align-items:flex-start"><span style="width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;flex:0 0 auto"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="grow"><span class="t" style="display:block">Start: '+fmtL(r.fuelStart)+' im Tank</span><span class="s">'+(r.auto?(s1?s1.n:0)+' Runden × '+fmtL(cv)+' + 1 Runde Reserve ('+fmtL(R)+')':(Math.abs(r.fuelStart-startS0(P))<0.05?'in Schritt 3 eingestellt':'in Schritt 6 geändert')+' · Stint 1 braucht '+fmtL((s1?s1.n:0)*cv+R))+'</span></span></div>';
+ r.weg.forEach(function(w){
+  if(w.stint){var c=compOf(w.stint.c);drv++;h+='<div class="li" style="align-items:flex-start">'+dot(c)+'<span class="grow"><span class="t" style="display:block">Stint '+w.nr+(P.team?' · Fahrer '+(w.stint.drv||(w.nr%2?1:2)):'')+' · Runde '+w.von+'–'+w.bis+'</span><span class="s">'+w.stint.n+' Runden × '+fmtT(w.t0)+' ('+c[1]+(w.spar?', Spar-Modus +'+fmtK(w.t0-w.t)+' pro Runde':'')+')'+(w.dg>0.0005?' + '+fmtS(w.dg)+' Reifenabbau':'')+(w.wt>0.0005?' + '+fmtS(w.wt)+' Gewicht':'')+'</span></span><b class="num" style="font-family:var(--disp);font-size:17px">'+fmtT(w.dt)+'</b></div>';return;}
+  var s=w.stop,d;
+  if(s.refuel<=0.05)d=fmtS(s.pl)+' Boxendifferenz'+(s.ch?' + 32 s Reifenwechsel':'')+'. '+(s.hand?'Du tankst hier nichts (von dir eingetragen).':s.last?'Kein Benzin nötig – es reicht bis ins Ziel.':s.ch&&!s.nf?'Kein Benzin nötig – der Tank ist noch voll.':'Kein Benzin nötig – es reicht bis zum nächsten Stopp.')+(s.ch?'':' Reifen bleiben drauf.');
+  else if(!s.ch)d=fmtS(s.pl)+' Boxendifferenz + '+fmtL(s.refuel)+' tanken × 0,9 s = '+fmtS(s.fz)+'. Reifen bleiben drauf.';
+  else if(s.fz>=TYRE_S)d=fmtS(s.pl)+' Boxendifferenz + '+fmtL(s.refuel)+' tanken × 0,9 s = '+fmtS(s.fz)+'. Die Reifen (32 s) wechseln gleichzeitig.';
+  else d=fmtS(s.pl)+' Boxendifferenz + 32 s Reifenwechsel. Tanken ('+fmtL(s.refuel)+' × 0,9 s = '+fmtS(s.fz)+') läuft gleichzeitig'+(s.frei>0.05?' – so viel, wie in die 32 s passt. Das spart später Zeit beim Tanken.':'.');
+  if(s.hand&&s.refuel>0.05)d+=' Menge von dir eingetragen.';
+  if(s.nf)d+=' Nur so viel, wie nötig – mit dem Gewicht wäre mehr Benzin hier langsamer.';
+  h+='<div class="li" style="align-items:flex-start;background:rgba(0,178,231,.06)">'+PITDOT+'<span class="grow"><span class="t" style="display:block">Stopp '+w.nr+' nach Runde '+s.lap+'</span><span class="s">Rest im Tank '+fmtL(s.rest)+'. '+d+'</span></span><b class="num" style="font-family:var(--disp);font-size:17px">'+fmtS(s.dur)+'</b></div>';});
+ return h+'<div class="li"><span class="grow"><span class="t" style="display:block">Total</span><span class="s">alle Stints + alle Stopps</span></span><b class="num" style="font-family:var(--disp);font-size:22px">'+fmtMin(r.T)+' Min.</b></div></div>';}
+// ---- Final + Rennen (Roger 16.12.2026 22:08): finale Strategie auf einer Seite, dann «Rennen starten».
+// Im Rennen: Runde, Benzin und Verbrauch nachführen (z. B. früher an der Box, Lift and Coast) – die restlichen Stopps rechnen neu.
+function fahrplan(P,R){var h='<div class="list">',cv=cons(P),fuel=R.fuelStart;
+ R.weg.forEach(function(w){
+  if(w.stint){var c=compOf(w.stint.c);h+='<div class="li" style="align-items:flex-start">'+dot(c)+'<span class="grow"><span class="t" style="display:block">Runde '+w.von+'–'+w.bis+' · '+c[1]+(P.team?' · Fahrer '+(w.stint.drv||(w.nr%2?1:2)):'')+'</span><span class="s">Zielzeit '+fmtT(w.t0)+(w.deg>0?' (+'+fmtK(w.deg)+' pro Runde Reifenabbau)':'')+' · '+w.stint.n+' Runden · '+fmtL(w.stint.n*w.cv)+' Verbrauch'+(w.spar?' · Spar-Modus '+fmtL(w.cv)+' pro Runde':'')+'</span></span></div>';return;}
+  var s=w.stop,nc=compOf(s.c);
+  h+='<div class="li" style="align-items:flex-start;background:rgba(0,178,231,.08)">'+PITDOT+'<span class="grow"><span class="t" style="display:block">Box nach Runde '+s.lap+'</span><span class="s">Rest im Tank ca. '+fmtL(s.rest)+' → '+(s.refuel>0.05?fmtL(s.refuel)+' tanken':'nichts tanken')+(s.hand?' (von dir)':'')+' · '+(s.ch?'neue Reifen '+nc[1]:'Reifen bleiben')+'</span></span><b class="num" style="font-family:var(--disp);font-size:17px">'+fmtS(s.dur)+'</b></div>';});
+ return h+'<div class="li"><span style="width:30px;text-align:center;font-size:20px;flex:0 0 auto">🏁</span><span class="grow"><span class="t" style="display:block">Ziel nach Runde '+R.laps+'</span><span class="s">Rest im Tank ca. '+fmtL(R.rest)+'</span></span><b class="num" style="font-family:var(--disp);font-size:17px">'+fmtMin(R.T)+' Min.</b></div></div>';}
+// Plan vor dem Rennen festhalten (für «Geplant» in der Rennansicht)
+function liveOrig(P,plan,s0){var R=rechne(P,plan,s0);return {fuel:R.fuelStart,laps:R.laps,stints:R.weg.filter(function(w){return w.stint;}).map(function(w){return {c:w.stint.c,von:w.von,bis:w.bis,spar:!!w.spar};}),stops:R.stops.map(function(s){return {lap:s.lap,refuel:s.refuel,ch:s.ch,c:s.c};})};}
+function liveStart(P){var s0=ownStart(P),R=rechne(P,P.own,s0),E=empfehlung(P),f0=Math.round(R.fuelStart*10)/10;P.live={plan:JSON.parse(JSON.stringify(P.own)),cvN:cons(P),cvS:cvM(P,1),N:Math.max(1,E?E.N:R.laps),lap:0,fuel:f0,fuel0:f0,cvPlan:cons(P),stops:[]};P.live.orig=liveOrigJetzt(P);st.liveMsg=liveAuto(P);}
+// «Geplant» aus der Rennansicht selbst (gleiche Rechnung, gleiches Rennende)
+function liveOrigJetzt(P){var L=P.live,C=liveCalc(P);return {fuel:L.fuel,laps:L.N,stints:L.plan.map(function(s,i){return {c:s.c,von:C.starts[i]+1,bis:C.ends[i],spar:!!(s.spar&&sparAn(P))};}),stops:C.stops.map(function(z){return {lap:z.lap,refuel:Math.round(z.refuel*10)/10,ch:z.ch,c:z.c};})};}
+function liveCalc(P){var L=liveFix(P.live),pl=L.plan,R=L.cvN,k=L.stops.length,n=pl.length,ends=[],starts=[],s=0,warn=[],stops=[];
+ for(var i=0;i<n;i++){starts.push(s);var en;
+  if(i<k)en=L.stops[i].lap;else if(i===n-1)en=L.N;else{en=s+pl[i].n;if(i===k&&L.lap>en)en=L.lap;}
+  ends.push(en);s=en;}
+ if(k<n-1&&ends[n-2]>=L.N)warn.push('Mit diesem Stand ist das Rennen vor dem letzten geplanten Stopp fertig – es braucht einen Stopp weniger.');
+ var cur=Math.min(k,n-1),f=L.fuel-(ends[cur]-L.lap)*liveCv(P,cur);
+ for(var j=cur;j<n-1;j++){var nl=Math.max(0,ends[j+1]-ends[j]),cvj=liveCv(P,j+1),need=nl*cvj+R,hd=pl[j+1].tank!=null&&isFinite(pl[j+1].tank),tm=tankMenge(f,need,pl[j+1].tyre!==false&&!pl[j+1].nf,j+1===n-1),rf=hd?Math.max(0,+pl[j+1].tank):Math.max(tm,Math.min(auf01(tm),TANK-f));
+  if(f+rf>TANK+1e-9)warn.push('Stopp '+(j+1)+': '+fmtL(rf)+' passen nicht in den Tank – noch '+fmtL(TANK-f)+' Platz.');
+  else if(hd&&f+rf<need-0.05)warn.push('Stopp '+(j+1)+': '+fmtL(rf)+' tanken reicht nicht '+(j+1===n-1?'bis ins Ziel':'bis zum nächsten Stopp')+' – es braucht '+fmtL(Math.ceil((need-f)*10-1e-9)/10)+'.');
+  stops.push({j:j,lap:ends[j],rest:f,refuel:rf,ch:pl[j+1].tyre!==false,c:pl[j+1].c,spar:liveCv(P,j+1)!==L.cvN});f=Math.min(TANK,f+rf)-nl*cvj;}
+ var reach=L.lap+Math.floor((L.fuel-R+0.05)/liveCv(P,cur)+1e-9),ts=starts[cur];
+ for(var q=cur;q>0&&pl[q].tyre===false;q--)ts=starts[q-1];
+ if(reach<ends[cur])warn.push('Achtung: Das Benzin reicht nur bis Runde '+reach+' (mit 1 Runde Reserve). Geplant ist '+(cur<n-1?'die Box nach Runde ':'das Ziel nach Runde ')+ends[cur]+'.');
+ var age=0;
+ for(var j2=cur;j2<n;j2++){var len=Math.max(0,ends[j2]-starts[j2]);age=j2===cur?ends[cur]-ts:(pl[j2].tyre!==false?len:age+len);
+  var lf=(st.plan.comps[pl[j2].c]||{}).life||0;
+  if(lf&&age>lf+(j2===n-1?1:0))warn.push((j2===cur?'Achtung: ':'Stint '+(j2+1)+': ')+compOf(pl[j2].c)[1]+' hält nur '+lf+' Runden – geplant sind '+age+'.');}
+ return {k:k,cur:cur,n:n,starts:starts,ends:ends,stops:stops,reach:reach,warn:warn,ts:ts};}
+// Rennansicht (Roger 18.12.2026 09:46: «Was ist geplant, was ist jetzt effektiv? … es geht sicher noch übersichtlicher»):
+// oben «Jetzt» (Runde, Benzin, nächster Stopp), darunter die Liste «Geplant und effektiv» für jeden Stint und jeden Stopp.
+function liveBoxOk(L,C){return L.lap>(C.k?L.stops[C.k-1].lap:0);}
+function liveTank(l,ist){return l>0.05?fmtL(l).replace(' ','&nbsp;')+(ist?' getankt':' tanken'):(ist?'nichts getankt':'nichts tanken');}
+function liveTabelle(P,L,C){var O=L.orig,pl=L.plan,n=Math.max(O.stints.length,pl.length),h='',los=L.lap>0||C.k>0;
+ function z(a,b,cls){return '<div class="lt-z'+(cls?' '+cls:'')+'"><b>'+a+'</b>'+(b?'<span>'+b+'</span>':'')+'</div>';}
+ function g(a,b){return '<div class="lt-z lt-g"><b>'+a+'</b>'+(b?'<span>'+b+'</span>':'')+'</div>';}
+ var leer='<div class="lt-z lt-leer">–</div>',nu='<em class="lt-nu">neu</em> · ';
+ function bw(s){return '<span style="white-space:nowrap">'+s+'</span>';}
+ function zeile(lab,gp,ef,cls){h+='<div class="lt-r'+(cls?' '+cls:'')+'">'+lab+gp+ef+'</div>';}
+ function kreis(c){var cc=compOf(c);return '<span class="lt-k" style="background:'+cc[2]+'">'+cc[0]+'</span>';}
+ zeile('<div class="lt-l"><span class="lt-box" style="border-color:var(--line2);color:var(--muted)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span>Start</span></div>',g(fmtL(O.fuel),'im Tank'),los?z(fmtL(L.fuel0!=null?L.fuel0:O.fuel)+' ✓','im Tank','lt-ok'):leer,los?'lt-done':'');
+ for(var i=0;i<n;i++){var os=O.stints[i],ps=pl[i],ef;
+  var lab='<div class="lt-l">'+kreis((ps||os).c)+'<span>Stint '+(i+1)+'</span></div>';
+  var gp=os?g(bw('Rd '+os.von+'–'+os.bis),compOf(os.c)[1]+(os.spar?' · Spar':'')):leer;
+  if(!ps)ef=z('entfällt','','lt-neu');
+  else{var von=C.starts[i]+1,bis=C.ends[i],sp=!!(ps.spar&&sparAn(P)),nm=compOf(ps.c)[1]+(sp?' · Spar':'');
+   if(i<C.k)ef=z(bw('Rd '+von+'–'+bis)+' ✓',nm,'lt-ok');
+   else if(i===C.cur)ef=z('läuft · '+bw('Rd '+Math.max(von,Math.min(L.lap+1,bis))),(i===C.n-1?'Ziel':'Box')+' nach Rd '+bis+(os&&os.c!==ps.c?' · '+nm:''),'lt-jetzt');
+   else if(von>bis||von>L.N)ef=z('entfällt','nach Rennende','lt-neu');
+   else{var anders=!os||os.c!==ps.c||os.von!==von||os.bis!==bis||!!os.spar!==sp;ef=anders?z(bw('Rd '+von+'–'+bis),nu+nm,'lt-neu'):leer;}}
+  zeile(lab,gp,ef,i<C.k?'lt-done':i===C.cur?'lt-cur':'');
+  if(i<n-1){var ost=O.stops[i],e2;
+   var lab2='<div class="lt-l"><span class="lt-box">BOX</span><span>Stopp '+(i+1)+'</span></div>';
+   var g2=ost?g(bw('nach Rd '+ost.lap),liveTank(ost.refuel)+' · '+(ost.ch?'neue&nbsp;'+ost.c:'Reifen bleiben')):leer;
+   if(i<C.k){var st0=L.stops[i],nps=pl[i+1];e2=z(bw('nach Rd '+st0.lap)+' ✓',liveTank(st0.refuel,true)+' · '+(nps&&nps.tyre!==false?'neue&nbsp;'+nps.c:'Reifen blieben'),'lt-ok');}
+   else{var fz=C.stops.filter(function(q){return q.j===i;})[0];
+    if(!fz||fz.lap>=L.N)e2=z('entfällt',fz?'nach Rennende':'','lt-neu');
+    else{var d2=!ost||ost.lap!==fz.lap||Math.abs(ost.refuel-fz.refuel)>=1||ost.ch!==fz.ch||(fz.ch&&ost.c!==fz.c);
+     e2=d2?z(bw('nach Rd '+fz.lap),nu+liveTank(fz.refuel)+' · '+(fz.ch?'neue&nbsp;'+fz.c:'Reifen bleiben'),'lt-neu'):leer;}}
+   zeile(lab2,g2,e2,'lt-stop'+(i<C.k?' lt-done':''));}}
+ zeile('<div class="lt-l"><span style="width:24px;text-align:center;font-size:16px;flex:0 0 auto">🏁</span><span>Ziel</span></div>',g(bw('nach Rd '+O.laps),''),L.N!==O.laps?z(bw('ca. Rd '+L.N),'<em class="lt-nu">neu</em>','lt-neu'):leer,'');
+ return '<div class="lt"><div class="lt-r lt-h"><div></div><div>Geplant</div><div>Effektiv</div></div>'+h+'</div>';}
+function vLive(P){var L=liveFix(P.live),C=liveCalc(P),pl=L.plan,cur=C.cur,sc=pl[cur],c=compOf(sc.c),x=st.plan.comps[sc.c]||{},last=cur===C.n-1,box=C.ends[cur],h='';
+ var r=race(P.race)||R27[0],nx=C.stops[0],big='font-family:var(--disp);font-size:22px;font-weight:700';
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:rgba(63,212,122,.6)"><div class="row" style="justify-content:space-between"><b style="font-family:var(--disp);font-size:20px">Rennen läuft · '+e(r.n)+'</b><span class="tag green">Live-Plan</span></div><span class="note">Nach jeder Runde + drücken. Nach dem Boxenstopp «Wir waren jetzt an der Box» drücken.</span></div>';
+ if(st.liveMsg)h+='<div class="card" role="status" style="border-color:rgba(0,178,231,.7);display:flex;flex-direction:column;gap:8px"><span>'+e(st.liveMsg)+'</span>'+'</div>';
+ if(C.warn.length)h+='<div class="card" role="alert" style="border-color:rgba(255,190,50,.7);display:flex;flex-direction:column;gap:4px">'+C.warn.map(function(w){return '<span>'+e(w)+'</span>';}).join('')+'</div>';
+ // Jetzt
+ h+='<section class="sec"><div class="sh"><h2>Jetzt</h2><span class="note">Rennende ca. Runde '+L.N+'</span></div><div class="card next" style="display:flex;flex-direction:column;gap:12px">'
+  +'<div class="row" style="gap:10px"><span class="grow"><b style="display:block">Runde gefahren</b><span class="note">+ / − rechnet das Benzin mit</span></span><button class="ib" data-live="lap:-1" aria-label="eine Runde weniger" style="'+big+'">−</button><b class="num" style="font-family:var(--disp);font-size:30px;width:52px;text-align:center">'+L.lap+'</b><button class="ib" data-live="lap:1" aria-label="eine Runde mehr" style="'+big+'">+</button></div>'
+  +'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px"><div class="row" style="gap:10px">'+dot(c)+'<span class="grow"><b style="display:block">Stint '+(cur+1)+' von '+C.n+' · '+c[1]+(P.team?' · Fahrer '+(sc.drv||(cur%2?2:1)):'')+'</b><span class="note">Zielzeit '+fmtT((x.t||0)+(sc.spar&&sparAn(P)?dtM(P,1):0))+(degOf(P,sc.c)>0?' (+'+fmtK(degOf(P,sc.c))+' pro Runde Reifenabbau)':'')+(sc.spar&&sparAn(P)?' · Spar-Modus':'')+'</span></span></div>'
+  +'<div class="row" style="justify-content:space-between;align-items:flex-end"><span><span class="note" style="display:block">'+(last?'Ziel nach Runde':'Box nach Runde')+'</span><b class="num" style="font-family:var(--disp);font-size:44px;line-height:1">'+box+'</b></span><span style="text-align:right"><span class="note" style="display:block">noch</span><b class="num" style="font-family:var(--disp);font-size:28px">'+Math.max(0,box-L.lap)+' Runden</b></span></div></div>'
+  +'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px">'+feld('Benzin im Tank','live:fuel',String(Math.round(L.fuel*10)/10).replace('.',','),'L','steht im Spiel')
+  +'<div class="row" style="justify-content:space-between"><span>Benzin reicht bis Runde</span><b class="num" style="font-family:var(--disp);font-size:20px;color:'+(C.reach<box?'var(--gold)':'var(--green)')+'">'+C.reach+'</b></div>'
+  +(C.k?'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px">'+feld('Getankt beim Stopp nach Runde '+L.stops[C.k-1].lap,'live:tankAlt',String(Math.round(L.stops[C.k-1].refuel)),'L','hier korrigieren, wenn es mehr oder weniger war')
+   +'</div>':'')+'</div>';   // Reifenwahl des letzten Stopps nicht mehr doppelt – sie wird unten beim Stopp gesetzt (Roger 20.12.2026 13:34)
+ if(nx){var ncc=compOf(nx.c),nl=(cur+1===C.n-1?L.N:L.lap+pl[cur+1].n)-L.lap,hdJetzt=pl[cur+1].tank!=null&&isFinite(pl[cur+1].tank),needJetzt=hdJetzt?Math.min(Math.max(0,+pl[cur+1].tank),Math.max(0,Math.floor(TANK-L.fuel+1e-9))):Math.min(Math.max(0,Math.floor(TANK-L.fuel+1e-9)),auf01(tankMenge(L.fuel,nl*liveCv(P,cur+1)+L.cvN,pl[cur+1].tyre!==false&&!pl[cur+1].nf,cur+1===C.n-1)));
+  h+='<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px"><div class="row" style="gap:10px">'+PITDOT+'<span class="grow"><b style="display:block">Beim Stopp nach Runde '+nx.lap+'</b><span class="note">'+liveTank(nx.refuel)+' · '+(nx.ch?'neue Reifen '+ncc[1]:'Reifen bleiben')+'</span></span></div>'
+   +'<div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:14px">Reifen beim Stopp</b>'+reifenWahl(P,'reifen',liveReifen(pl[cur+1]),sc.c)+'<span class="note">Vorgewählt ist der Plan. Zieht ihr andere Reifen auf, hier antippen – Benzin und Plan rechnen sich danach neu.</span></div>'
+   +(liveBoxOk(L,C)?feld('Tanken','live:tank',String(L.tankManuell!=null?L.tankManuell:Math.round(needJetzt)),'L',L.tankManuell!=null?'von dir eingetragen · Vorschlag '+fmtL(Math.round(needJetzt))+' (Feld leeren = Vorschlag)':(hdJetzt?'deine Menge aus dem Plan':'Vorschlag aus dem Plan')+' – trag ein, was ihr wirklich tankt')
+   +'<button class="btn pri full" data-live="stop">✓ Wir waren jetzt an der Box (nach Runde '+L.lap+')</button>'
+   +'<span class="note">Früher oder später an der Box? Zuerst oben die Runde einstellen – der Vorschlag zum Tanken rechnet sich dann neu. Geht der Plan danach nicht mehr auf, passt er sich selbst an.</span>':'<button class="btn full" disabled style="opacity:.5">✓ Wir waren jetzt an der Box</button><span class="note">Geht erst, wenn seit '+(C.k?'dem letzten Stopp':'dem Start')+' mindestens 1 Runde gefahren ist (oben + drücken).</span>')+'</div>';}
+ h+='</div></section>';
+ // Geplant und effektiv
+ h+='<section class="sec"><div class="sh"><h2>Geplant und effektiv</h2></div>'+liveTabelle(P,L,C)
+  +'<p class="note" style="margin:8px 2px 0">Geplant = so wie vor dem Rennen (Final). Effektiv = so ist es gelaufen (✓). Blau = läuft jetzt. Gelb «neu» = der Plan hat sich geändert. Gehst du früher oder später an die Box oder änderst du Werte, passt sich der Plan von selbst an – aber nur, wenn er sonst nicht mehr aufgeht.</p></section>';
+ if(L.vorNeu)h+='<div class="card" style="display:flex;flex-direction:column;gap:8px"><button class="btn full" data-live="alt">↩ Alten Plan zurück</button><span class="note">Der Plan hat sich vorhin von selbst angepasst. Hier holst du den vorherigen zurück.</span></div>';
+ // Werte anpassen – am Rennende: «Deine Werte fürs nächste Mal», orange bis beide Werte drin sind, dann grün (Roger 20.12.2026 13:26)
+ var vorbei=L.lap>=L.N,fertig=vorbei&&!!(L.wcv&&L.wfuel);
+ if(!vorbei)h+='<section class="sec"><div class="sh"><h2>Werte anpassen</h2></div><div class="card" style="display:flex;flex-direction:column;gap:12px">'
+  +feld('Verbrauch pro Runde'+(sc.spar&&sparAn(P)?' (Spar-Modus)':''),'live:cv',String(Math.round(liveCv(P,cur)*100)/100).replace('.',','),'L','weniger mit Lift and Coast')
+  +'<div class="row" style="gap:10px;border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b style="display:block">Rennende ca. Runde</b><span class="note">anpassen, wenn du schneller oder langsamer bist</span></span><button class="ib" data-live="N:-1" aria-label="Rennende eine Runde früher" style="'+big+'">−</button><b class="num" style="font-family:var(--disp);font-size:22px;width:44px;text-align:center">'+L.N+'</b><button class="ib" data-live="N:1" aria-label="Rennende eine Runde später" style="'+big+'">+</button></div></div></section>';
+ else h+='<section class="sec"><div class="sh"><h2>Deine Werte fürs nächste Mal</h2><span class="tag '+(fertig?'green':'orange')+'">'+(fertig?'✓ alles drin':'noch ausfüllen')+'</span></div><div class="card ende'+(fertig?' ok':'')+'" style="display:flex;flex-direction:column;gap:12px">'
+  +'<p style="margin:0;line-height:1.4">'+(fertig?'<b>Stark – danke!</b> Dein Profil hat gelernt, wie es wirklich gelaufen ist. Beim nächsten Rennen rechnet der Planer damit. Jetzt noch das Rennen abschliessen.':'<b>Zielflagge!</b> Trag noch kurz ein, wie es wirklich war – so lernt dein Profil für die nächsten Rennen. Zwei Werte, dann Rennen abschliessen.')+'</p>'
+  +feld((L.wcv?'✓ ':'')+'Verbrauch pro Runde','live:cv',String(Math.round(liveCv(P,cur)*100)/100).replace('.',','),'L','dein echter Schnitt – steht im Spiel')
+  +feld((L.wfuel?'✓ ':'')+'Benzin am Schluss im Tank','live:fuelEnde',String(Math.round(L.fuel*10)/10).replace('.',','),'L','steht im Spiel nach dem Rennen')
+  +'</div></section>';
+ h+='<div class="row" style="gap:8px">'+(C.k?'<button class="btn grow" data-live="undo">Letzten Stopp zurück</button>':'')+(st.liveEnde?'<button class="btn grow" data-live="end" style="border-color:rgba(255,77,77,.7);color:#fff;background:rgba(255,77,77,.18)">'+(L.lap>0&&histEigen().some(function(x){return x.key==='2027-'+P.race;})?'Sicher? Ersetzt dein gespeichertes Rennen':'Sicher? Nochmals tippen')+'</button>':'<button class="btn grow" data-live="end" style="'+(vorbei?(fertig?'background:var(--green);border-color:var(--green);color:#04121C':'border-color:#FF8C42;color:#FF8C42'):'')+'">'+(vorbei?'Rennen abschliessen':'Rennen beenden')+'</button>')+'</div>';
+ return h;}
+function liveRunde(P,d){var L=P.live,nl=Math.max(0,Math.min(L.N,L.lap+d)),cvc=liveCv(P,liveCalc(P).cur);L.fuel=Math.max(0,Math.round((L.fuel-(nl-L.lap)*cvc)*1000)/1000);L.lap=nl;}
+// Reifen im Rennen wählen: vor dem Stopp (was ihr aufzieht) und danach korrigieren (Roger 19.12.2026 01:21: «…nicht wenn die reifen anders gewählt werden als geplant das sollte azch noch eingebaut werden»)
+function reifenWahl(P,cmd,sel,keepC){var h='<div class="row" style="gap:6px;flex-wrap:wrap">';
+ activeComps(P).forEach(function(k){var c=compOf(k),on=sel===k;h+='<button class="chip" data-live="'+cmd+':'+k+'" aria-pressed="'+on+'" style="display:flex;gap:6px;align-items:center;padding:6px 11px 6px 7px'+(on?';background:'+c[2]+';border-color:'+c[2]+';color:#06101e':'')+'"><span style="width:12px;height:12px;border-radius:50%;background:'+c[2]+';outline:1px solid rgba(255,255,255,.5)"></span>'+c[1]+'</button>';});
+ if(keepC&&P.comps[keepC]){var on2=sel==='keep';h+='<button class="chip'+(on2?' on':'')+'" data-live="'+cmd+':keep" aria-pressed="'+on2+'">Behalten</button>';}
+ return h+'</div>';}
+function liveReifen(s){return s.tyre===false?'keep':s.c;}
+function liveStopp(P){var L=P.live,C=liveCalc(P);if(C.cur>=C.n-1||!liveBoxOk(L,C))return false;var cur=C.cur,nl2=(cur+1===C.n-1?L.N:L.lap+L.plan[cur+1].n)-L.lap,hd2=L.plan[cur+1].tank!=null&&isFinite(L.plan[cur+1].tank),rf=L.tankManuell!=null?L.tankManuell:hd2?Math.max(0,+L.plan[cur+1].tank):auf01(tankMenge(L.fuel,nl2*liveCv(P,cur+1)+L.cvN,L.plan[cur+1].tyre!==false&&!L.plan[cur+1].nf,cur+1===C.n-1));rf=Math.max(0,Math.min(Math.round(rf),Math.max(0,Math.floor(TANK-L.fuel+1e-9))));L.tankManuell=null;
+ var alt=JSON.parse(JSON.stringify(L.plan));L.stops.push({lap:L.lap,refuel:Math.round(rf*1000)/1000,vorher:L.fuel,plan:alt});L.fuel=Math.round((L.fuel+rf)*1000)/1000;L.vorNeu=null;L.pause=false;
+ st.liveMsg=liveAuto(P);return true;}
+// Plan im Rennen von selbst anpassen (Roger 18.12.2026 17:15: «…müsste es den Plan auch automatisch anpassen. Wenn man eine Runde früher reingeht oder eine Runde später reingeht … sofern es eine Anpassung bedingt»).
+// Neu nur, wenn der Plan so nicht mehr aufgeht (Benzin, Tank, Reifen, Rennende). Sonst bleibt die Strategie, wie geplant – auch eine selbst angepasste.
+// Nach «Alten Plan zurück» bis zum nächsten Boxenstopp nicht mehr von selbst.
+function liveAuto(P){var L=liveFix(P.live);if(!L||L.lap>=L.N||L.pause)return '';
+ var C=liveCalc(P);if(!C.warn.length)return '';
+ var alt=JSON.parse(JSON.stringify(L.plan));if(!restNeu(P))return 'Der Plan geht so nicht mehr ganz auf, und es gibt keinen besseren mehr. Am besten so bald wie möglich an die Box.';
+ if(JSON.stringify(L.plan)===JSON.stringify(alt)||liveCalc(P).warn.length>=C.warn.length){L.plan=alt;return '';}
+ L.vorNeu=alt;return 'Der Plan hat sich angepasst – so wie vorher ging er nicht mehr auf. Was neu ist, steht unten gelb.';}
+function liveAct(cmd){var P=st.plan,L=P.live,q=cmd.split(':');if(q[0]==='sim')return;if(!L&&cmd!=='start')return;if(cmd!=='end')st.liveEnde=false;st.planMsg='';if(cmd!=='stop'&&cmd!=='alt'&&cmd!=='sim')st.liveMsg='';
+ if(cmd==='start'){liveStart(P);P.step=8;planSave();render();window.scrollTo(0,0);return;}
+ liveFix(L);if(q[0]==='lap'){var Cb=liveCalc(P),spaet=+q[1]>0&&Cb.cur<Cb.n-1&&L.lap>=Cb.ends[Cb.cur];liveRunde(P,+q[1]);if(spaet)st.liveMsg=liveAuto(P);}
+ else if(q[0]==='N'){L.N=Math.max(L.lap+1,Math.min(400,L.N+(+q[1])));st.liveMsg=liveAuto(P);}
+ else if(cmd==='stop'){if(!liveStopp(P))return;}
+ else if(cmd==='sim'){for(var g=0;g<1000&&L.lap<L.N;g++){var Cs=liveCalc(P),nx=Cs.stops[0];if(nx&&nx.lap<=L.lap&&liveBoxOk(L,Cs)){if(!liveStopp(P))liveRunde(P,1);}else liveRunde(P,1);}st.liveMsg='Muster: Rennen bis zum Schluss vorgespult (mit den geplanten Werten). Jetzt unten «Rennen beenden» drücken.';}
+ else if(q[0]==='reifen'){var Cr=liveCalc(P),nx2=L.plan[Cr.cur+1];if(nx2&&Cr.cur<Cr.n-1){if(q[1]==='keep'){nx2.tyre=false;nx2.c=L.plan[Cr.cur].c;}else if(P.comps[q[1]]){nx2.tyre=true;nx2.c=q[1];}delete nx2.nf;}}
+ else if(q[0]==='reifenAlt'){var Ca=liveCalc(P),ka=Ca.k;if(ka>0&&L.plan[ka]){var sa=L.plan[ka];if(q[1]==='keep'){sa.tyre=false;sa.c=L.plan[ka-1].c;}else if(P.comps[q[1]]){sa.tyre=true;sa.c=q[1];}delete sa.nf;st.liveMsg=liveAuto(P);}}
+ else if(cmd==='alt'&&L.vorNeu){L.plan=L.vorNeu;L.vorNeu=null;L.pause=true;st.liveMsg='Alter Plan wieder da. Bis zum nächsten Boxenstopp passt er sich nicht mehr von selbst an.';}
+ else if(cmd==='undo'){var sp=L.stops.pop();if(sp){L.lap=sp.lap;L.fuel=sp.vorher;if(sp.plan)L.plan=sp.plan;L.vorNeu=null;L.pause=false;L.tankManuell=null;st.liveMsg='';}}
+ else if(cmd==='end'){if(!st.liveEnde){st.liveEnde=true;render();return;}st.liveEnde=false;st.fertigFehler='';var hx=liveZuHist(P);if(hx){histAdd(hx);P.fertig=hx.key;P.step=9;}else P.step=7;P.live=null;st.liveMsg='';planSave();render();window.scrollTo(0,0);return;}
+ planSave();render();}
+function vPlaner(){
+ var P=st.plan,r=race(P.race)||R27[0],h=seg('planer'),cv=cons(P),pl=pitLoss(P),F=tankRunden(P),E=empfehlung(P),S=P.step||1;
+ if(S===8&&!P.live)S=P.step=7;
+ if(S===8)return h+(st.planMsg?'<div class="card" role="status" style="border-color:rgba(0,178,231,.7)">'+e(st.planMsg)+'</div>':'')+vLive(P);
+ if(S===9){var vf=vFertig(P);if(vf)return h+vf;S=P.step=7;}
+ h+=stepper(S);
+ if(st.planMsg)h+='<div class="card" role="status" style="border-color:rgba(0,178,231,.7)">'+e(st.planMsg)+'</div>';
+ if(S===1){
+  h+='<section class="sec"><div class="sh"><h2>1 · Rennen</h2></div><div class="card" style="display:flex;flex-direction:column;gap:12px">'
+   +'<p style="margin:0">Du gibst ein, was du im Training gefahren bist. Der Planer rechnet aus, wie viele Boxenstopps du brauchst, welche Reifen und wie viel Benzin – und zeigt dir jede Rechnung.</p>'
+   +'<label class="note" for="pRace">Rennen</label><select id="pRace" style="background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:10px;color:#fff;font-size:15px;margin-top:-6px">'+R27.map(function(x){return '<option value="'+x.id+'"'+(x.id===r.id?' selected':'')+'>'+dmy(x.d)+' · '+e(x.n)+'</option>';}).join('')+'</select>'
+   +'<div class="kpis"><div class="kpi"><b class="num">'+r.km+'</b><span>km Runde</span></div><div class="kpi"><b class="num">'+r.ku+'</b><span>Kurven</span></div><div class="kpi"><b class="num">100\'</b><span>Rennen</span></div></div>'
+   +'<span class="note">Wir fahren</span><div class="seg" style="margin-top:-6px"><button class="'+(!P.team?'on':'')+'" data-plan="team:0">Einzelfahrer</button><button class="'+(P.team?'on':'')+'" data-plan="team:1">2er-Team</button></div>'
+   +'<p class="note" style="margin:0">Deine Werte werden pro Rennen gespeichert.</p></div></section>'
+   +(function(){var k26=R27ZU26[r.id],hx=k26?HIST_BSP.concat(histEigen()).filter(function(x){return x.key===k26;})[0]:null,n=histAlle().length;
+     return (hx?'<div class="card" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(0,178,231,.55)"><b>Hier bist du '+hx.saison+' schon gefahren</b><span class="note">'+e(hx.n)+' '+hx.saison+': '+(hx.ist.st.length-1)+' Stopps · '+hx.ist.st.map(function(s){return s[0];}).join('–')+' · '+hx.ist.laps+' Runden</span><button class="btn full" data-erf="liste:'+hx.key+'">Ansehen ›</button></div>':'')
+      +(n?'<button class="card" data-erf="liste" style="width:100%;text-align:left;color:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="display:block">Meine Strategien</b><span class="note">'+n+' Rennen gespeichert · deine Erfahrung</span></span><span style="color:var(--muted)">›</span></button>':'');})();
+ }
+ if(S===2){
+  h+='<section class="sec"><div class="sh"><h2>2 · Deine Reifen</h2><span class="note">aus dem Training</span></div>'+erfKarte(P,['reifen','zeit'])+'<div class="card" style="display:flex;flex-direction:column;gap:10px">'+reifenLeiter()
+   +'<p class="note" style="margin:0">Trag pro Mischung ein, wie viele Runden sie hält und welche Rundenzeit du damit fährst. Nicht getestet? Mit ✕ ausschalten – die Mischung zählt dann nicht für die Berechnung. Die Zahlen sind Beispiele.</p>'
+   +'<div class="row note" style="gap:5px"><span style="width:112px">Mischung</span><span style="width:56px;text-align:right;white-space:nowrap">hält Rd.</span><span style="width:96px;text-align:right">Rundenzeit</span></div>'
+   +COMP.map(function(c){var x=P.comps[c[0]],aus=x.on?'':';opacity:.4';return '<div class="row" style="gap:5px"><button class="chip'+(x.on?' on':'')+'" data-comp="'+c[0]+'" aria-pressed="'+!!x.on+'" style="width:112px;padding-left:9px;padding-right:5px;font-size:13px;white-space:nowrap;overflow:hidden;justify-content:flex-start;display:flex;gap:5px;align-items:center'+(x.on?';background:'+c[2]+';border-color:'+c[2]+';color:#06101e':';opacity:.5;text-decoration:line-through')+'"><b>'+c[0]+'</b> '+c[1]+'</button>'
+    +'<input data-f="life:'+c[0]+'" value="'+(x.life||'')+'" inputmode="numeric" aria-label="'+c[1]+' hält Runden" style="width:56px'+aus+';background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:9px;color:#fff;font-size:16px;text-align:right">'
+    +'<input data-f="t:'+c[0]+'" data-tmask="1" value="'+(x.t?fmtT(x.t):'')+'" inputmode="numeric" placeholder="0:00.000" autocomplete="off" aria-label="'+c[1]+' Rundenzeit (nur Ziffern, z. B. 145334)" style="width:96px'+aus+';background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:9px;color:#fff;font-size:16px;text-align:right">'
+    +'<button data-comp="'+c[0]+'" aria-label="'+(x.on?c[1]+' nicht getestet – nicht mitrechnen':c[1]+' wieder mitrechnen')+'" title="'+(x.on?'nicht getestet – zählt nicht':'wieder mitrechnen')+'" style="width:30px;height:30px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700;cursor:pointer;'+(x.on?'background:none;border:1px solid var(--line2);color:var(--muted)':'background:var(--blue);border:0;color:#04121C')+'">'+(x.on?'✕':'+')+'</button></div>';}).join('')
+   +(st.tFehler?'<div class="card" role="alert" style="border-color:rgba(255,77,77,.7)">'+e(st.tFehler)+'</div>':'')
+   +'<p class="note" style="margin:0">Rundenzeit: nur die Ziffern tippen – 145334 wird zu 1:45.334.</p>'
+   +'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px">'+profiKopf(P,2,profiAn2(P))
+   +(P.profi2?'<p class="note" style="margin:0">Leer oder 0 = wird nicht gerechnet. Die Zahlen kommen aus deinem Training.</p>'
+    +'<b>Reifenabbau</b><span class="note" style="margin-top:-8px">So viel langsamer wird jede Runde, je älter der Reifen ist.</span>'
+    +COMP.map(function(c){var x=P.comps[c[0]];return '<div class="row" style="gap:8px'+(x.on?'':';opacity:.4')+'"><span style="width:112px;display:flex;gap:6px;align-items:center">'+dot(c)+'<span style="font-size:13px">'+c[1]+'</span></span><input data-f="deg:'+c[0]+'" value="'+dez(x.deg)+'" inputmode="decimal" placeholder="0" aria-label="'+c[1]+' Reifenabbau Sekunden pro Runde" style="width:76px;background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:9px;color:#fff;font-size:16px;text-align:right"><span class="note">s pro Runde</span></div>';}).join(''):'')+'</div>'
+   +(activeComps(P).length?'':'<div class="card" style="border-color:rgba(255,190,50,.6)">Mindestens eine Mischung muss an sein, mit «hält Runden» und «Rundenzeit».</div>')+'</div></section>';
+ }
+ if(S===3){
+  h+='<section class="sec"><div class="sh"><h2>3 · Benzin</h2></div>'+erfKarte(P,['cv'])+'<div class="card" style="display:flex;flex-direction:column;gap:12px">'
+   +feld('Verbrauch pro Runde','v',String(cv).replace('.',','),'L','steht im Spiel (Benzin-Anzeige)')
+   +'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px"><b>Das heisst für dich</b>'
+   +zeile('Ein voller Tank','110 L')
+   +zeile('reicht für ('+TANK+' L ÷ '+fmtL(cv)+', 1 Runde Reserve)',F+' Runden')
+   +'<div style="border-top:1px solid var(--line);padding-top:10px">'+feld('Start-Benzin','startMax',String(startS0(P)).replace('.',','),'L','so viel ist beim Start im Tank (voll = 110 L) – wird in «Meine Strategie» übernommen')+'</div>'
+   +(startS0(P)<TANK?zeile('Damit reicht der Start für ('+fmtL(startS0(P))+' ÷ '+fmtL(cv)+', 1 Runde Reserve)',startRunden(P)+' Runden'):'')
+   +'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px">'+profiKopf(P,3,profiAn3(P))
+   +(P.profi3?'<p class="note" style="margin:0">Leer oder 0 = wird nicht gerechnet.</p>'
+    +feld('Gewicht','wkg',dez(P.wkg),'s','so viel langsamer pro 10 L im Tank')
+    +'<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px"><b>Spar-Modus (Lift and Coast)</b>'
+    +feld('Weniger Verbrauch','sparL',dez(P.sparL),'L','pro Runde')+feld('Dafür langsamer','sparT',dez(P.sparT),'s','pro Runde')
+    +((P.sparL||0)>0&&!sparAn(P)?'<span class="note" style="color:var(--gold)">Das ist mehr als der ganze Verbrauch – Spar-Modus wird nicht gerechnet.</span>':'')
+    +(sparAn(P)?'<span class="note">Im Spar-Modus: '+fmtL(cvM(P,1))+' pro Runde. Der Planer entscheidet pro Stint, ob Sparen schneller ist.</span>':'')+'</div>':'')+'</div>'
+   +(E?zeile('100 Minuten sind ca.',E.N+' Runden')+zeile('Benzin total ('+E.N+' × '+fmtL(cv)+')',fmtL(E.N*cv),true)
+     +'<p class="note" style="margin:0">Nur fürs Benzin brauchst du mindestens '+Math.max(MIN_STOPS,Math.ceil(E.N/Math.max(1,F))-1)+' Stopp'+(Math.max(MIN_STOPS,Math.ceil(E.N/Math.max(1,F))-1)===1?'':'s')+'. Die Reifen können mehr Stopps nötig machen – das rechnet Schritt 5.</p>'
+    :'<p class="note" style="margin:0">Für die Runden braucht es zuerst die Reifen (Schritt 2).</p>')+'</div></div></section>';
+ }
+ if(S===4){var L10=10*cv,fz10=FUEL_S*L10;
+  h+='<section class="sec"><div class="sh"><h2>4 · Boxengasse</h2></div><div class="card" style="display:flex;flex-direction:column;gap:12px">'
+   +feld('Durchfahrt Boxengasse','pitIn',P.pitIn,'s','von Boxeneinfahrt bis -ausfahrt')
+   +feld('Gleiches Stück auf der Strecke','pitTrack',P.pitTrack,'s','mit Vollgas gefahren')
+   +zeile('Boxendifferenz ('+P.pitIn+' s − '+P.pitTrack+' s)',fmtS(pl),true)
+   +'<p class="note" style="margin:0">Die Boxendifferenz verlierst du bei jedem Stopp – auch ohne Tanken.</p></div></section>'
+   +'<section class="sec"><div class="sh"><h2>Fix bei Race100</h2></div><div class="list">'+[['Reifenwechsel','32 s'],['Nachtanken','0,9 s pro Liter'],['Tanken + Reifen','gleichzeitig'],['Tank','max. 110 Liter']].map(function(x){return '<div class="li"><span class="grow">'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('')+'</div></section>'
+   +'<section class="sec"><div class="sh"><h2>So lange dauert ein Stopp</h2><span class="note">Beispiel 10 Runden Benzin</span></div><div class="card" style="display:flex;flex-direction:column;gap:10px">'
+   +zeile('Nur tanken: '+fmtS(pl)+' + '+fmtL(L10)+' × 0,9 s',fmtS(pl+fz10))
+   +zeile('Tanken + Reifen: '+fmtS(pl)+' + '+(fz10>=TYRE_S?fmtS(fz10)+' (Tanken dauert länger)':'32 s (Reifen dauern länger)'),fmtS(pl+Math.max(TYRE_S,fz10)))
+   +'<p class="note" style="margin:0">Weil Tanken und Reifen gleichzeitig laufen, zählt immer das, was länger dauert.</p></div></section>';
+ }
+ if(S===5){
+  if(!E)h+='<div class="card" style="border-color:rgba(255,190,50,.6)">Keine Strategie möglich. Prüf in Schritt 2, ob mindestens eine Mischung an ist und genug Runden hält, und in Schritt 3 das Start-Benzin.</div>';
+  else{var b=E.best,cs=b.stints.map(function(s){return s.c;}).filter(function(c,i,a){return a.indexOf(c)===i;}),keep=b.stops.map(function(s,i){return s.ch?0:i+1;}).filter(Boolean);
+   h+='<section class="sec"><div class="sh"><h2>5 · Unsere Empfehlung</h2><span class="note">'+e(r.n)+'</span></div><div class="card next" style="display:flex;flex-direction:column;gap:12px">'
+    +(erfStand(P).length?'<span class="note" style="color:var(--blue2)">Mit deiner Erfahrung gerechnet: '+e(erfStand(P).join(' · '))+' (Schritt 2 und 3)</span>':'')
+    +'<div class="kpis"><div class="kpi"><b class="num">'+E.N+'</b><span>Runden</span></div><div class="kpi"><b class="num">'+b.k+'</b><span>Stopp'+(b.k===1?'':'s')+'</span></div><div class="kpi"><b class="num">'+fmtL(b.fuelTotal)+'</b><span>Benzin total</span></div></div>'
+    +stintBar(b.stints)+sparLegende(b.stints)
+    +'<p style="margin:0">Wir haben alle Möglichkeiten durchgerechnet (jede Mischung, jede Stint-Länge, 1 bis '+KMAX+' Stopps). Das ist die schnellste.</p>'
+    +'<button class="btn pri full" data-own="take">Als meine Strategie übernehmen</button>'
+    +'<p class="note" style="margin:-4px 0 0;text-align:center">Im nächsten Schritt «Anpassen» kannst du sie noch ändern. Im Schritt «Final» siehst du dann alles auf einen Blick und startest dort das Rennen.'+(P.own&&!ownGleich(P,E)?' <span style="color:var(--gold)">Achtung: Das ersetzt deine angepasste Strategie aus Schritt 6.</span>':'')+'</p></div></section>'
+    +'<section class="sec"><div class="sh"><h2>So haben wir gerechnet</h2></div>'+rechenweg(P,b)
+    +(b.vor<RACE_S-1e-6?'<p class="note" style="margin:8px 2px 0">Runde '+(E.N-1)+' ist nach '+fmtMin(b.vor)+' Min. fertig – noch unter 100 Minuten. Darum fährst du noch Runde '+E.N+'. Danach ist Schluss.</p>':'<p class="note" style="margin:8px 2px 0;color:var(--gold)">Achtung: Mit diesem Plan ist Runde '+(E.N-1)+' erst nach '+fmtMin(b.vor)+' Min. fertig – dann ist schon nach Runde '+(E.N-1)+' Schluss. Im Rennen Rennende entsprechend nachführen.</p>')+'</section>'
+    +'<section class="sec"><div class="sh"><h2>Warum so?</h2></div><div class="card" style="display:flex;flex-direction:column;gap:6px">'
+    +'<span>• Ein voller Tank reicht für '+F+' Runden.</span>'
+    +(b.stops.length&&b.fuelStart-b.stints[0].n*cvM(P,b.stints[0].spar?1:0)-reserve(P)>0.05?'<span>• Du startest mit '+fmtL(b.fuelStart)+' (Schritt 3). Nach Stint 1 sind noch '+fmtL(b.stops[0].rest)+' im Tank.'+(b.stops[0].refuel<=0.05?' Beim 1. Stopp brauchst du nichts nachzutanken.':b.stops[0].frei>0.05?' Beim 1. Stopp kommt dazu, was in die 32 Sekunden passt ('+fmtL(b.stops[0].refuel)+').':' Beim 1. Stopp tankst du '+fmtL(b.stops[0].refuel)+' nach.')+'</span>':'')
+    +(b.stops.some(function(s){return s.frei>0.05;})?'<span>• Bei '+((P.wkg||0)>0?'den Reifenwechseln':'jedem Reifenwechsel')+(b.stops.length>1?' (ausser beim letzten Stopp)':'')+' tankst du so viel, wie in die 32 Sekunden passt (bis '+fmtL(frei())+'). Das kostet beim Stopp keine Zeit und spart später beim Tanken.'+((P.wkg||0)>0?'':' Darum lohnt sich auch der volle Tank am Start.')+'</span>':'')
+    +(function(){var lw=b.weg[b.weg.length-1];return lw&&lw.ueber>0?'<span>• Im letzten Stint fährt der '+compOf(lw.stint.c)[1]+' '+lw.alter+' Runden – 1 Runde mehr als «hält» ('+lw.life+'). Das geht am Schluss und spart einen Stopp.</span>':'';})()
+    +(b.stops.some(function(s){return s.nf;})?'<span>• Mit dem Gewicht lohnt sich das nicht überall: Bei Stopp '+b.stops.map(function(s,i){return s.nf?i+1:0;}).filter(Boolean).join(' und ')+' tankst du nur, was nötig ist – mehr Benzin würde die Runden danach langsamer machen.</span>':'')
+    +'<span>• '+cs.map(function(c){return compOf(c)[1]+' hält '+P.comps[c].life+' Runden ('+fmtT(P.comps[c].t)+')';}).join(', ')+'.</span>'
+    +(keep.length?'<span>• Bei Stopp '+keep.join(' und ')+' bleiben die Reifen drauf – das ist hier schneller als ein Wechsel.</span>':'')
+    +(b.stints.some(function(s){return s.spar;})?'<span>• Spar-Modus in Stint '+b.stints.map(function(s,i){return s.spar?i+1:0;}).filter(Boolean).join(', ')+': '+fmtL(cvM(P,1))+' statt '+fmtL(cvM(P,0))+' pro Runde – unter dem Strich schneller.</span>':'')
+    +(COMP.some(function(c){return degOf(P,c[0])>0;})?'<span>• Reifenabbau ist eingerechnet.</span>':'')
+    +((P.wkg||0)>0?'<span>• Gewicht ist eingerechnet: '+fmtK(P.wkg)+' pro 10 L im Tank.</span>'+(function(){var n1=Math.round((b.stints[0].n*cvM(P,b.stints[0].spar?1:0)+reserve(P))*10)/10,r1=n1<b.fuelStart-0.05?rechne(P,b.stints,n1):null;return r1&&!r1.warn.length&&b.T-r1.T>=0.5?'<span>• Mit dem Gewicht wäre diese Strategie mit nur '+fmtL(n1)+' Start-Benzin ca. '+fmtS(b.T-r1.T)+' schneller (in Schritt 3 einstellen).</span>':'';})():'')
+    +'</div></section>';
+   // Andere Möglichkeiten erst nach dem Anzeigen rechnen (bei Spar-Modus und Gewicht kann das 1–2 s dauern)
+   if(!E.altFertig){h+='<section class="sec"><div class="sh"><h2>Andere Möglichkeiten</h2></div><p class="note" style="margin:0 2px">Wird gerechnet …</p></section>';setTimeout(function(){var E2=empfehlung(st.plan);if(E2&&!E2.altFertig){E2.alt;if(st.path==='r100/planer'&&st.plan.step===5&&!st.plan.live)render();}},60);}
+   else if(E.alt.length)h+='<section class="sec"><div class="sh"><h2>Andere Möglichkeiten</h2></div><div class="list">'+E.alt.map(function(a){return '<div class="li"><span class="grow"><span class="t" style="display:block">'+a.k+' Stopp'+(a.k===1?'':'s')+' · '+a.stints.map(function(s){return s.c+' '+s.n;}).join(' → ')+'</span><span class="s">'+fmtS(a.T-b.T)+' langsamer</span></span></div>';}).join('')+'</div></section>';
+  }
+ }
+ if(S===6){
+  h+='<section class="sec"><div class="sh"><h2>6 · Strategie anpassen</h2>'+(P.own?'<a href="#" data-own="clear">Löschen</a>':'')+'</div>';
+  if(!P.own)h+='<div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Bau deine eigene Strategie: wann du an die Box gehst, welche Reifen, wie viel Benzin.</p><button class="btn pri full" data-own="take">Mit unserer Empfehlung starten</button><button class="btn full" data-own="new">Leer starten</button></div></section>';
+  else{var R=rechne(P,P.own,ownStart(P)),diff=E?R.T-E.best.T:0;
+   h+='<div class="card" style="display:flex;flex-direction:column;gap:12px">'+stintBar(P.own)+sparLegende(P.own)
+    +feld('Start-Benzin','s0',String(ownStart(P)).replace('.',','),'L',(P.ownS0==null?'aus Schritt 3':'geändert (Schritt 3: '+fmtL(startS0(P))+') · Feld leeren = wieder wie Schritt 3')+' · Stint 1 braucht '+fmtL(P.own[0].n*cvM(P,P.own[0].spar?1:0)+reserve(P)))
+    +P.own.map(function(s,i){return '<div style="border-top:'+(i?'1px solid var(--line)':'0')+';padding-top:'+(i?'10px':'0')+';display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><b>Stint '+(i+1)+(P.team?' · <button class="chip" data-own="drv:'+i+'" style="padding:3px 10px">Fahrer '+(s.drv||1)+'</button>':'')+'</b>'+(P.own.length>1?'<button class="lnk" data-own="del:'+i+'">Entfernen</button>':'')+'</div>'
+      +'<div class="chips">'+COMP.filter(function(c){return P.comps[c[0]].on;}).map(function(c){return '<button class="chip'+(s.c===c[0]?' on':'')+'" data-own="c:'+i+':'+c[0]+'"'+(s.c===c[0]?' style="background:'+c[2]+';border-color:'+c[2]+';color:#06101e"':'')+'>'+c[0]+'</button>';}).join('')+'</div>'
+      +'<div class="row" style="gap:10px"><span class="grow">Runden</span><button class="ib" data-own="n:'+i+':-1" aria-label="weniger Runden" style="font-size:22px;font-weight:700">−</button><b class="num" style="font-family:var(--disp);font-size:24px;width:48px;text-align:center">'+s.n+'</b><button class="ib" data-own="n:'+i+':1" aria-label="mehr Runden" style="font-size:22px;font-weight:700">+</button></div>'
+      +(i?'<label class="row" style="gap:10px"><input type="checkbox" class="aw-chk" data-own="tyre:'+i+'"'+(s.tyre!==false?' checked':'')+'> Beim Stopp Reifen wechseln</label>':'')
+      +(i&&R.stops[i-1]?(function(z){var vz=Math.round(z.vor*10)/10;return feld('Tanken beim Stopp','tank:'+i,String(s.tank!=null?s.tank:vz).replace('.',','),'L',s.tank!=null?'von dir eingetragen · Vorschlag '+fmtL(vz)+' (Feld leeren = Vorschlag)':'Vorschlag'+(z.frei>0.05?' – so viel, wie in die 32&nbsp;s passt':'')+' · ändern, wenn du willst');})(R.stops[i-1]):'')
+      +(sparAn(P)?'<label class="row" style="gap:10px"><input type="checkbox" class="aw-chk" data-own="spar:'+i+'"'+(s.spar?' checked':'')+'> Spar-Modus ('+fmtL(cvM(P,1))+' pro Runde)</label>':'')+'</div>';}).join('')
+    +'<button class="btn full" data-own="add">+ Stint (Boxenstopp)</button>'
+    +'<div class="kpis"><div class="kpi"><b class="num">'+R.laps+'</b><span>Runden geplant</span></div><div class="kpi"><b class="num">'+(P.own.length-1)+'</b><span>Stopps</span></div><div class="kpi"><b class="num">'+fmtL(R.fuelStart)+'</b><span>Start-Benzin</span></div></div>'
+    +(R.warn.length?'<div class="card" style="border-color:rgba(255,190,50,.7);display:flex;flex-direction:column;gap:4px">'+R.warn.map(function(w){return '<span>'+e(w)+'</span>';}).join('')+'</div>':'')
+    +(E?'<p style="margin:0">'+(R.laps<E.N?'Die Stints reichen bis Runde '+R.laps+'. Bis 100 Minuten sind es ca. '+E.N+' Runden – es fehlen '+(E.N-R.laps)+'.':R.laps>E.N?'Du hast '+R.laps+' Runden geplant. Nach 100 Minuten ist ca. in Runde '+E.N+' Schluss – der letzte Stint wird kürzer.':R.warn.length?'':(diff<=0.05?'Gleich schnell wie unsere Empfehlung.':'Ca. '+fmtS(diff)+' langsamer als unsere Empfehlung.'))+'</p>':'')+'</div></section>'
+    +'<section class="sec"><div class="sh"><h2>So rechnet deine Strategie</h2></div>'+rechenweg(P,R)+'</section>';}
+  h+='<p class="note" style="margin:0">Gerechnet ohne Unfälle, Safety-Car und Reifenabbau innerhalb eines Stints. Deine Werte bleiben auf diesem Handy gespeichert.</p>';
+ }
+ if(S===7){
+  h+='<section class="sec"><div class="sh"><h2>7 · Meine finale Strategie</h2><span class="note">'+e(r.n)+'</span></div>';
+  if(!P.own)h+='<div class="card" style="display:flex;flex-direction:column;gap:10px"><p style="margin:0">Noch keine Strategie gewählt.</p><button class="btn pri full" data-own="take">Unsere Empfehlung übernehmen</button></div></section>';
+  else{var RF=rechne(P,P.own,ownStart(P)),g=st.reg&&st.reg[P.race];
+   h+='<div class="card next" style="display:flex;flex-direction:column;gap:12px">'+(g?'<b style="font-family:var(--disp);font-size:20px">'+e(g.team)+'</b>':'')
+    +'<div class="kpis"><div class="kpi"><b class="num">'+fmtL(RF.fuelStart)+'</b><span>Start-Benzin</span></div><div class="kpi"><b class="num">'+(P.own.length-1)+'</b><span>Stopp'+(P.own.length===2?'':'s')+'</span></div><div class="kpi"><b class="num">'+RF.laps+'</b><span>Runden</span></div></div>'
+    +stintBar(P.own)+sparLegende(P.own)+'</div>'
+    +(RF.warn.length?'<div class="card" role="alert" style="border-color:rgba(255,190,50,.7);display:flex;flex-direction:column;gap:4px"><b>Bitte in Schritt 6 korrigieren</b>'+RF.warn.map(function(w){return '<span>'+e(w)+'</span>';}).join('')+'</div>':'')
+    +(E&&!RF.warn.length&&RF.laps!==E.N?'<div class="card" style="border-color:rgba(255,190,50,.7)">Du hast '+RF.laps+' Runden geplant. Nach 100 Minuten ist ca. in Runde '+E.N+' Schluss – im Rennen wird der letzte Stint '+(RF.laps>E.N?'kürzer':'länger')+'.</div>':'')
+    +'</section><section class="sec"><div class="sh"><h2>Fahrplan</h2></div>'+fahrplan(P,RF)+'</section>'
+    +'<button class="btn pri full" data-live="start" style="font-size:17px;padding:15px">🏁 Rennen starten</button>'
+    +'<p class="note" style="margin:0">Im Rennen führst du Runde und Benzin nach – kommst du früher oder später an die Box oder brauchst du mehr Benzin als geplant, passt sich der Plan von selbst an, wenn er sonst nicht mehr aufgeht.</p>';}
+ }
+ h+=weiter(S);
+ return h;
+}
+
+// Livestream-Karte: klein auf der Rennseite, gross (mit QR) im Reiter «Live»
+function liveKarte(r,gross){var lv=LIVE[r.id];if(!lv)return '';var url='https://youtube.com/live/'+lv,msg=st.shareMsg===r.id;
+ var h='<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="gap:10px;align-items:center">'
+  +'<img src="data:image/png;base64,'+LIVEQR[r.id]+'" alt="QR-Code zum Livestream '+e(r.n)+'" width="'+(gross?84:64)+'" height="'+(gross?84:64)+'" style="border-radius:8px;background:#fff;padding:3px;flex:none">'
+  +'<div class="grow" style="display:flex;flex-direction:column;gap:3px;min-width:0"><b>'+(gross?e(r.n)+' · '+fmtD(r.d):'YouTube · SRA TV')+'</b><span class="note">'+(gross?'Stream ab 18:45 · Rennstart 19:30':fmtD(r.d)+' ab 18:45 · Rennstart 19:30')+'</span><span class="note" style="word-break:break-all">youtube.com/live/'+lv+'</span></div></div>'
+  +'<div class="row" style="gap:8px"><a class="btn pri grow" href="'+url+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">▶ Live schauen</a><button class="btn grow" data-share="'+r.id+'">Teilen</button></div>'
+  +(msg?'<p class="note" style="margin:0;color:var(--gold)">Link kopiert – in der App öffnet sich das Teilen-Menü (WhatsApp, Mail …) mit Link und QR-Code.</p>':'')+'</div>';
+ return h;}
+function vLiveSeite(){var h=seg('live');
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px"><b style="font-family:var(--disp);font-size:20px">Livestreams 2027</b><p style="margin:0">Alle 8 Rennen live auf YouTube (SRA TV): ab 18:45 Stream und Briefing, 19:00 Qualifying, 19:30 Rennstart, ca. 21:10 Zieleinlauf. QR-Code scannen oder teilen – auf YouTube «Benachrichtigen» aktivieren.</p></div>';
+ R27.forEach(function(r,i){h+='<section class="sec"><div class="sh"><h2>Rennen '+(i+1)+' von 8</h2>'+(i===0?'<span class="tag">Saisonstart</span>':i===7?'<span class="tag">Saisonfinale</span>':'')+'</div>'+liveKarte(r,true)+'</section>';});
+ h+='<p class="note" style="margin:0">Gemeinsam mit der RACE SIM ZONE Hunzenschwil · simracing-events.ch · racesimzone.ch</p>';
+ return h;}
+function vInfos(){
+ var h=seg('infos');
+ h+='<div class="card" style="display:flex;flex-direction:column;gap:6px"><b style="font-family:var(--disp);font-size:20px">Race100</b><p style="margin:0">Der strukturierte Renntag mit GT3-Autos – 100 Minuten Rennen mit Boxenstopp. Zusammen mit der RACE SIM ZONE.</p></div>';
+ h+='<section class="sec"><div class="sh"><h2>So läuft es</h2></div><div class="list">'+[['Wer','Einzelfahrer oder 2er-Team'],['Autos','GT3 – von Aston Martin bis Porsche'],['Ablauf','40\' Training · 20\' Qualifying · 100\' Rennen'],['Zeit','Mittwoch 17:30–21:30'],['Startgeld','CHF 100.– pro Simulator und Rennen'],['Plätze','pro Renntag beschränkt']].map(function(x){return '<div class="li"><span class="s" style="width:76px;flex:0 0 auto">'+x[0]+'</span><span class="grow t">'+x[1]+'</span></div>';}).join('')+'</div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Reifen</h2></div><div class="card" style="display:flex;flex-direction:column;gap:10px">'+reifenLeiter()+'<p style="margin:0">5 Mischungen, von weich nach hart: Supersoft, Soft, Medium, Hard Super und Hard. Je weicher, desto mehr Grip – aber desto kürzer hält der Reifen.</p></div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Boxenstopp</h2></div><div class="list">'+[['Reifenwechsel','32 s'],['Nachtanken','0,9 s pro Liter'],['Tanken + Reifen','gleichzeitig'],['Tank','max. 110 Liter']].map(function(x){return '<div class="li"><span class="grow">'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('')+'</div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Anmeldung</h2></div><div class="card" style="display:flex;flex-direction:column;gap:10px"><p style="margin:0">Melde dich direkt hier in der App an: Rennen antippen → «Jetzt anmelden». Mit dem Ticketkauf im Online-Shop ist dein Platz gesichert.</p>'+anmelden(R27[0],true)+'</div></section>';
+ h+='<section class="sec"><div class="sh"><h2>Kanal Race100</h2></div><button class="li card" data-go="chat/race100" style="width:100%"><span class="grow"><span class="t" style="display:block">Videos, Briefing, Playlist</span><span class="s">Fragen bitte im Talk</span></span>'+IC.chev+'</button></section>';
+ return h;
+}
+function titel(p){
+ var parts=p.split('/'),t='Race100',sub='100 Minuten · GT3';
+ if(parts[1]==='rennen'&&parts[2]){var r=race(parts[2]);t=r?r.n:'Race100';sub='Race100 · vor dem Rennen';}
+ if(parts[1]==='resultat'){var x=res26(parts[2]);t=x?x.n:'Race100';sub='Race100 · Resultat';}
+ if(parts[1]==='anmelden'){var ra=race(parts[2]);t='Anmeldung';sub=parts[2]==='saison'?'Race100 · ganze Saison 2027':ra?'Race100 · '+ra.n:'Race100';}
+ if(parts[1]==='meine'){t='Meine Strategien';sub='Race100 · dein Profil';}
+ return [t,sub];
+}
+function render(){if(APP().render)APP().render();}   // zeichnet die ganze App neu (Rahmen der App)
+function view(p){
+ st.path=p;var parts=p.split('/'),v='';
+ if(parts[1]==='rennen'&&parts[2])v=vRace(parts[2]);
+ else if(parts[1]==='resultat')v=vResult(parts[2]);
+ else if(parts[1]==='wertung')v=vWertung();
+ else if(parts[1]==='planer')v=vPlaner();
+ else if(parts[1]==='infos')v=vInfos();
+ else if(parts[1]==='live')v=vLiveSeite();
+ else if(parts[1]==='anmelden')v=vAnmelden(parts[2]);
+ else if(parts[1]==='meine')v=vMeine();
+ else v=vRennen();
+ return '<div data-r100>'+v+(st.msg?'<div class="card" role="status" style="border-color:rgba(255,190,50,.6)">'+e(st.msg)+'</div>':'')+(st.zoom?'<div role="dialog" aria-label="Streckenbild" style="position:fixed;inset:0;z-index:80;background:#03070E;display:flex;flex-direction:column"><div class="row" style="justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)"><b style="font-family:var(--disp);font-size:18px">Streckenbild</b><button class="btn" id="bZoomX" style="padding:8px 14px">Schliessen</button></div><div style="flex:1;overflow:auto;display:grid;place-items:center"><img src="'+e(st.zoom)+'" alt="Streckenbild" style="width:100%;max-width:1400px"></div></div>':'')+'</div>';
+}
+function go(p){st.regEdit=false;st.regAb=false;st.regFehler='';st.regDraft=null;st.msg='';if(APP().go)APP().go(p);}
+function back(){st.regEdit=false;st.regAb=false;st.regFehler='';st.regDraft=null;st.msg='';if(APP().back)APP().back();}
+document.addEventListener('click',function(ev){
+ if(!ev.target.closest||!ev.target.closest('[data-r100]'))return;
+ var a=ev.target.closest('[data-go],[data-plan],[data-comp],[data-own],[data-msg],[data-zoom],[data-reg],[data-auto],[data-live],[data-tips],[data-strecke],[data-erf],[data-meine],[data-fertig],[data-share],#bZoomX');if(!a)return;
+ if(a.hasAttribute('data-share')){var sid=a.getAttribute('data-share'),su='https://youtube.com/live/'+LIVE[sid],sr=race(sid),sd={title:'Race 100 – '+sr.n+' live',text:'Race 100 '+sr.n+' am '+fmtD(sr.d)+' ab 18:45 live auf YouTube (SRA TV):',url:su};
+  if(navigator.share){navigator.share(sd).catch(function(){});}else if(navigator.clipboard){navigator.clipboard.writeText(su).catch(function(){});}
+  st.shareMsg=sid;render();setTimeout(function(){if(st.shareMsg===sid){st.shareMsg='';render();}},4000);return;}
+ if(a.hasAttribute('data-meine')){var mk=a.getAttribute('data-meine');st.meineAuf=st.meineAuf===mk?'':mk;render();return;}
+ if(a.hasAttribute('data-fertig')){var fq=a.getAttribute('data-fertig').split(':');if(fq[0]==='reifen'&&st.plan.fertig)histSet(st.plan.fertig,function(x){x.ist.reifen=+fq[1];});render();return;}
+ if(a.hasAttribute('data-erf')){ev.preventDefault();erfAct(a.getAttribute('data-erf'));return;}
+ if(a.hasAttribute('data-strecke')){ev.preventDefault();var si=a.getAttribute('data-strecke'),su=a.hasAttribute('data-strecke-unten');st.streckeAuf=st.streckeAuf===si?'':si;render();if(su){var kx=document.getElementById('naechstes');if(kx){kx.scrollIntoView({block:'start'});window.scrollBy(0,-70);}}return;}
+ if(a.hasAttribute('data-tips')){ev.preventDefault();var ti=a.getAttribute('data-tips'),unten=a.hasAttribute('data-tips-unten');st.tipsAuf=st.tipsAuf===ti?'':ti;render();if(unten){var sx=document.getElementById('tipps');if(sx)sx.scrollIntoView({block:'start'});window.scrollBy(0,-70);}return;}
+ if(a.hasAttribute('data-live')){ev.preventDefault();liveAct(a.getAttribute('data-live'));return;}
+ if(a.hasAttribute('data-auto')){if(st.regDraft){st.regDraft.auto=a.getAttribute('data-auto');st.regFehler='';}render();return;}
+ if(a.hasAttribute('data-reg')){ev.preventDefault();regAct(a.getAttribute('data-reg'));return;}
+ if(a.id==='bZoomX'){st.zoom='';render();return;}
+ if(a.hasAttribute('data-zoom')){st.zoom=a.getAttribute('data-zoom');render();return;}
+ if(a.hasAttribute('data-go')){if(a.getAttribute('data-race')){wechsleRennen(a.getAttribute('data-race'));st.plan.step=1;planSave();render();}return;}   // navigiert hat schon die App (bind); hier nur das Rennen im Planer wechseln
+ if(a.hasAttribute('data-plan')){var q=a.getAttribute('data-plan').split(':');if(q[0]==='team')st.plan.team=q[1]==='1';if(q[0]==='profi')st.plan['profi'+q[1]]=!st.plan['profi'+q[1]];if(q[0]==='step'){st.tFehler='';st.planMsg='';st.plan.step=Math.max(1,Math.min(7,+q[1]||1));planSave();render();window.scrollTo(0,0);return;}planSave();render();return;}
+ if(a.hasAttribute('data-comp')){var cx=st.plan.comps[a.getAttribute('data-comp')];cx.on=!cx.on;planSave();render();return;}
+ if(a.hasAttribute('data-own')){ownAct(a.getAttribute('data-own'),a);return;}
+ if(a.hasAttribute('data-msg')){ev.preventDefault();st.msg=a.getAttribute('data-msg');render();return;}
+});
+document.addEventListener('change',function(ev){var t=ev.target,P=st.plan;if(!t.closest||!t.closest('[data-r100]'))return;
+ if(t.id==='pRace'){wechsleRennen(t.value);planSave();render();return;}
+ var f=t.getAttribute&&t.getAttribute('data-f');if(!f)return;var q=f.split(':'),num=parseFloat(String(t.value).replace(',','.'));
+ if(q[0]==='life'){P.comps[q[1]].life=Math.max(0,Math.min(200,Math.round(num)||0));erfHand(P,'reifen',q[1]);}
+ else if(q[0]==='fertig'){st.fertigFehler='';if(P.fertig)histSet(P.fertig,function(x){
+  if(q[1]==='t'){var tf=tLesen(t.value);if(tf===null){x.ist.dt=null;return;}if(isNaN(tf)){st.fertigFehler='Die Sekunden müssen unter 60 sein. Nur Ziffern tippen, z. B. 100800 für 1:00.800.';return;}if(!x.plan.t)return;var dd=Math.round((tf-x.plan.t)*1000)/1000;if(Math.abs(dd)>10){st.fertigFehler='Diese Zeit ist mehr als 10 s weg von deinem Plan ('+fmtT(x.plan.t)+') – bitte prüfen.';return;}x.ist.dt=dd;}
+  if(q[1]==='rest'){if(String(t.value).trim()===''){x.ist.rest=null;x.ist.cv=null;return;}var cvR=(x.ist.s0+(x.ist.tank||0)-num)/x.ist.laps;if(!isFinite(num)||num<0||num>TANK||!(cvR>0)||cvR>3*x.plan.cv||cvR<x.plan.cv/3){st.fertigFehler='Mit '+String(t.value)+' L im Tank passt der Verbrauch nicht – bitte prüfen.';return;}x.ist.rest=Math.round(num*10)/10;x.ist.cv=Math.round(cvR*100)/100;}});}
+ else if(q[0]==='t'){var tz=tLesen(t.value);if(tz===null){P.comps[q[1]].t=0;st.tFehler='';}else if(isNaN(tz)){st.tFehler='Rundenzeit '+compOf(q[1])[1]+': Die Sekunden müssen unter 60 sein. Nur Ziffern tippen, z. B. 145334 für 1:45.334.';}else{P.comps[q[1]].t=Math.max(0,Math.min(600,tz));st.tFehler='';erfHand(P,'zeit',q[1]);}}
+ else if(q[0]==='v'){P.v=Math.max(1,Math.min(200,Math.round((num||0)*10)));erfHand(P,'cv');}
+ else if(q[0]==='pitIn'){P.pitIn=Math.max(0,Math.min(300,Math.round(num)||0));}
+ else if(q[0]==='pitTrack'){P.pitTrack=Math.max(0,Math.min(300,Math.round(num)||0));}
+ else if(q[0]==='deg'){P.comps[q[1]].deg=isFinite(num)?Math.max(0,Math.min(5,Math.round(num*1000)/1000)):0;}
+ else if(q[0]==='wkg'||q[0]==='sparT'){P[q[0]]=isFinite(num)?Math.max(0,Math.min(q[0]==='wkg'?5:20,Math.round(num*1000)/1000)):0;}
+ else if(q[0]==='sparL'){P.sparL=isFinite(num)?Math.max(0,Math.min(20,Math.round(num*100)/100)):0;}
+ else if(q[0]==='startMax'){P.startMax=isFinite(num)?Math.max(5,Math.min(TANK,Math.round(num))):TANK;if(P.ownS0!=null&&Math.abs(P.ownS0-startS0(P))<0.05)P.ownS0=null;}
+ else if(q[0]==='s0'){P.ownS0=String(t.value).trim()===''||!isFinite(num)?null:Math.max(0,Math.min(TANK,Math.round(num)));if(P.ownS0!=null&&Math.abs(P.ownS0-startS0(P))<0.05)P.ownS0=null;}
+ else if(q[0]==='tank'&&P.own&&P.own[+q[1]]&&+q[1]>0){var ti=+q[1];if(String(t.value).trim()===''||!isFinite(num))P.own[ti].tank=null;else{var tv=Math.max(0,Math.min(TANK,Math.round(num))),Rz=rechne(P,P.own,ownStart(P)).stops[ti-1];P.own[ti].tank=Rz&&Math.abs(Rz.vor-tv)<0.05?null:tv;}}
+ else if(q[0]==='live'&&P.live){if(q[1]==='fuel'){P.live.fuel=Math.max(0,Math.min(TANK,Math.round((num||0)*10)/10));if(P.live.lap===0&&!P.live.stops.length)P.live.fuel0=P.live.fuel;else P.live.benzinIst=true;}if(q[1]==='tank'){P.live.tankManuell=String(t.value).trim()===''||!isFinite(num)?null:Math.max(0,Math.min(TANK,Math.round(num)));}
+  if(q[1]==='tankAlt'&&isFinite(num)&&P.live.stops.length){var ls=P.live.stops[P.live.stops.length-1],nr=Math.max(0,Math.min(TANK,Math.round(num))),dlt=nr-(ls.refuel||0);ls.refuel=nr;P.live.fuel=Math.max(0,Math.min(TANK,Math.round((P.live.fuel+dlt)*1000)/1000));}
+  if(q[1]==='fuelEnde'&&isFinite(num)){P.live.fuel=Math.max(0,Math.min(TANK,Math.round((num||0)*10)/10));P.live.benzinIst=true;P.live.wfuel=true;}
+  if(q[1]==='cv'&&num>0&&P.live.lap>=P.live.N)P.live.wcv=true;
+  if(q[1]==='cv'&&num>0){liveFix(P.live);var cvx=Math.max(0.1,Math.min(20,Math.round(num*100)/100)),sp=P.live.plan[liveCalc(P).cur];if(sp&&sp.spar&&sparAn(P))P.live.cvS=cvx;else P.live.cvN=cvx;}
+  if(q[1]!=='tank')st.liveMsg=liveAuto(P);}
+ planSave();render();});
+function erfAct(cmd){var P=st.plan,q=cmd.split(':'),E=erfahrung();
+ if(q[0]==='an'&&E){erfAnwenden(P,q[1],E);planSave();render();return;}
+ if(q[0]==='weg'){erfZurueck(P,q[1]);planSave();render();return;}
+ if(q[0]==='liste'){if(P.step===9){P.step=7;planSave();}st.meineAuf=q.slice(1).join(':')||st.meineAuf||'';go('r100/meine/liste');return;}
+ if(q[0]==='fragen'){if(P.live){st.planMsg='Du bist gerade in einem Rennen. Beende es zuerst.';go('r100/planer');return;}P.fertig=q.slice(1).join(':');P.step=9;st.fertigFehler='';planSave();go('r100/planer');return;}
+ if(q[0]==='plan'){if(P.live&&P.race!==q[1]){st.planMsg='Du bist gerade in einem Rennen. Beende es zuerst, dann kannst du ein anderes öffnen.';go('r100/planer');return;}wechsleRennen(q[1]);if(!P.live)P.step=P.own?7:1;planSave();go('r100/planer');return;}
+ if(q[0]==='push'){if(P.live&&P.race!==q[1]){st.planMsg='Du bist gerade in einem Rennen. Beende es zuerst, dann kannst du das nächste planen.';go('r100/planer');return;}
+  wechsleRennen(q[1]);if(!P.live&&E){['reifen','zeit','cv'].forEach(function(a){erfAnwenden(P,a,E);});P.step=5;
+   var es=erfStand(P);st.planMsg=es.length?'Deine Erfahrung ist eingetragen: '+es.join(' · ')+'. Ändern kannst du alles in Schritt 2 und 3.':'';}
+  planSave();go('r100/planer');return;}}
+function ownAct(cmd,el){var P=st.plan,q=cmd.split(':'),i=+q[1];
+ if(cmd==='take'){var E=empfehlung(P);P.ownS0=null;P.own=E?E.best.stints.map(function(s,k){var o2={c:s.c,n:s.n,tyre:s.tyre,spar:!!s.spar,drv:k%2?2:1};if(s.nf)o2.nf=true;return o2;}):null;}
+ else if(cmd==='new'){var ac=activeComps(P);P.own=[{c:ac[0]||'S',n:10,tyre:true,drv:1}];}
+ else if(cmd==='clear'){P.own=null;}
+ else if(q[0]==='add'){var last=P.own[P.own.length-1];P.own.push({c:last.c,n:last.n,tyre:true,drv:P.team?(last.drv===1?2:1):1});}
+ else if(q[0]==='del'){P.own.splice(i,1);}
+ else if(q[0]==='c'){P.own[i].c=q[2];}
+ else if(q[0]==='n'){P.own[i].n=Math.max(1,Math.min(200,P.own[i].n+(+q[2])));}
+ else if(q[0]==='tyre'){P.own[i].tyre=!!el.checked;}
+ else if(q[0]==='spar'){P.own[i].spar=!!el.checked;}
+ else if(q[0]==='drv'){P.own[i].drv=(P.own[i].drv||1)===1?2:1;}
+ if(cmd==='take'){P.step=6;planSave();render();window.scrollTo(0,0);return;}
+ planSave();render();}
+st.plan=planLoad();
+st.reg=regLoad();
+document.addEventListener('input',function(ev){if(!ev.target.closest||!ev.target.closest('[data-r100]'))return;var f=ev.target.getAttribute&&ev.target.getAttribute('data-rf');if(f&&st.regDraft)st.regDraft[f]=ev.target.value;
+ if(ev.target.getAttribute&&ev.target.getAttribute('data-tmask')){var v=tMaske(ev.target.value);if(v!==ev.target.value){ev.target.value=v;try{ev.target.setSelectionRange(v.length,v.length);}catch(x){}}}});
+// Erste Eingabe nach dem Antippen ersetzt die ganze Zeit (wie «alles markiert»), auch wenn das Handy die Markierung wieder aufhebt
+document.addEventListener('focusin',function(ev){var t=ev.target;if(t.getAttribute&&t.getAttribute('data-tmask')){t.setAttribute('data-frisch','1');setTimeout(function(){try{t.select();}catch(x){}},0);}});
+document.addEventListener('focusout',function(ev){var t=ev.target;if(t.removeAttribute)t.removeAttribute('data-frisch');});
+document.addEventListener('beforeinput',function(ev){var t=ev.target;if(!t.getAttribute||!t.getAttribute('data-tmask')||t.getAttribute('data-frisch')!=='1')return;t.removeAttribute('data-frisch');
+ var it=ev.inputType||'';if(it.indexOf('insert')!==0&&it.indexOf('delete')!==0)return;ev.preventDefault();var v=it.indexOf('insert')===0?tMaske(ev.data||''):'';t.value=v;try{t.setSelectionRange(v.length,v.length);}catch(x){}});
+function start(){st.plan=planLoad();st.reg=regLoad();zLaden();}
+return {view:view,home:homeBlock,titel:titel,start:start,st:st,reload:function(){st.reg=regLoad();zLaden();}};
+})();
+
+
+</script>
 <script>
 (function(){
 'use strict';
@@ -874,8 +2013,8 @@ function dialog(title,html,buttons){var d=$('#dlg');d.innerHTML='<div class="box
 var TABS=[['home','Start'],['aw','AfterWork'],['times','Bestzeiten'],['chat','Chat'],['club','Club']];   // «Ich» oben rechts (Profilbild)
 var SIDE=['notif','news','events','ev','admin','info','me','settings'];
 // Detailseiten haben oben «Zurück»; die 5 Reiter und ihre Unterreiter nicht.
-function isDetail(p){var a=String(p||'').split('/');return SIDE.indexOf(a[0])>=0||(a[0]==='aw'&&a[1]==='abend')||(a[0]==='times'&&(a[1]==='board'||a[1]==='strecke'||a[1]==='auto'))||(a[0]==='club'&&(a[1]==='tag'||a[1]==='chat'))||(a[0]==='chat'&&!!a[1]);}
-function setTab(p){var t=p.split('/')[0];if(SIDE.indexOf(t)>=0)st.tab=st.lastTab||'home';else{st.tab=t;st.lastTab=t;}}
+function isDetail(p){var a=String(p||'').split('/');return SIDE.indexOf(a[0])>=0||(a[0]==='aw'&&a[1]==='abend')||(a[0]==='times'&&(a[1]==='board'||a[1]==='strecke'||a[1]==='auto'))||(a[0]==='club'&&(a[1]==='tag'||a[1]==='chat'))||(a[0]==='chat'&&!!a[1])||(a[0]==='r100'&&a.length>2);}
+function setTab(p){var t=p.split('/')[0];if(SIDE.indexOf(t)>=0)st.tab=st.lastTab||'home';else if(t==='r100')st.tab='r100';else{st.tab=t;st.lastTab=t;}}
 var HP=0; // eigene Verlaufs-Einträge, damit die Zurück-Geste am Handy innerhalb der App bleibt
 function go(path,push){try{awzClose();hofClose();}catch(x){}var cur=st.path||'home';if(cur===path){render();return;}
   if(isDetail(path)){if(push!==false){st.stack.push({p:cur,y:window.scrollY||0});try{history.pushState({apl:1},'');HP++;}catch(x){}}}
@@ -1111,6 +2250,7 @@ function header(){
   if(parts[0]==='news'&&parts[1])t='News';
   if(parts[0]==='chat'&&parts[1]){var cc=chOf(parts[1]);t=cc?cc.name:'Chat';sub=cc?String(cc.desc||'').replace(' · nur die Lounge schreibt',''):'';}
   if(parts[0]==='chat'&&!parts[1])sub='Community der Lounge';
+  if(parts[0]==='r100'){var rt=R100.titel(p);t=rt[0];sub=rt[1];}
   var showBack=isDetail(p);
   return '<header class="top">'+(showBack?'<button class="ib" id="bBack" aria-label="Zurück">'+IC.back+'</button>':'<img class="lg" src="logo.png" alt="">')
     +'<h1'+(t.length>18?' class="lt"':'')+'>'+e(t)+(sub?'<small>'+e(sub)+'</small>':'')+'</h1>'+(parts[0]==='club'&&clubTelemUrl()?'<a class="tlm" href="'+e(clubTelemUrl())+'" target="_blank" rel="noopener" aria-label="Club Telemetrie Data Center">'+IC.tele+'<span class="k">Club Telemetrie</span><span class="b">Data Center</span></a>':'')+(U&&parts[0]!=='me'?'<button class="av-b" id="bMe" aria-label="Ich – Profil" style="color:'+ncol(U)+'">'+e(ini(ME.n))+'</button>':'')+(U?'<button class="ib" id="bBell" aria-label="Mitteilungen">'+IC.bell+(unread()?'<span class="dot"></span>':'')+'</button>':'<button class="btn pri" id="bLogin" style="padding:8px 12px;font-size:13.5px">Anmelden</button>')+'</header>';
@@ -1137,10 +2277,11 @@ function render(){
     else if(parts[0]==='ev')v=vEventOne(parts[1]);
     else if(parts[0]==='admin')v=CHAT.admin?vAdmin():'<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Nur für Betreiber</b><p style="margin:0;color:#fff">Dieser Bereich ist nur für Roger und Nici – und nur in der Ansicht «Betreiber».</p><button class="btn" data-go="me">Zum Profil</button></div>';
     else if(parts[0]==='info')v=vInfo();
+    else if(parts[0]==='r100')v=R100.view(p);   // Race 100 (App-Chat 22.12.2026, 1:1 nach dem Muster des Hauptchats)
     else v=vHome();
   }catch(err){v='<div class="card"><b>Da ist etwas schiefgelaufen.</b><p class="note">'+e(err.message)+'</p><button class="btn" data-go="home">Zur Startseite</button></div>';if(window.console)console.error(err);}
   var cid=curChId(),chan=cid?chOf(cid):null;
-  app.innerHTML=header()+'<main id="view"'+(chan?' class="chatview'+(st.reply&&st.reply.ch===chan.id&&canWrite(chan)?' rep':'')+'"':'')+'>'+lgBar()+v+'</main>'+(chan?composerH(chan):'')+navbar();
+  app.innerHTML=header()+'<main id="view"'+(chan?' class="chatview'+(st.reply&&st.reply.ch===chan.id&&canWrite(chan)?' rep':'')+'"':p==='r100/planer'?' class="viol"':'')+'>'+lgBar()+v+'</main>'+(chan?composerH(chan):'')+navbar();
   bind();
   if(chan){bindMsgs();bindComposer(chan);setTimeout(function(){window.scrollTo(0,document.documentElement.scrollHeight);},0);}
 }
@@ -1162,6 +2303,7 @@ function vHome(){
   h+='<section class="sec"><div class="sh"><h2>Nächstes AfterWork</h2><a href="#" data-go="events/aw">Alle AfterWorks</a></div><div class="card next" style="display:flex;flex-direction:column;gap:12px"><div class="evc"><div class="date"><span>'+WD[pd(nx.date).getUTCDay()]+'</span><b>'+pd(nx.date).getUTCDate()+'</b><span>'+MO[pd(nx.date).getUTCMonth()]+'</span></div><div class="grow"><b style="font-size:16px">AfterWork Race · 17–22 Uhr</b><div class="note">'+(nx.what?e(nx.what):ev&&ev.label?e(ev.label):'Strecke und Auto folgen')+'</div></div></div>'
     +(ev&&ev.refs&&ev.refs.Diamant?refGrid(ev.refs):'<div class="note">Die Lizenz-Zielzeiten erscheinen hier, sobald sie gefahren sind.</div>')
     +(U?(reg?'<div class="row"><button class="btn ok grow" data-act="unreg" data-d="'+nx.date+'">✓ Du bist dabei</button></div><p class="note" style="margin:0">Die Lounge sieht, dass du kommst. Slots zahlst du wie gewohnt vor Ort.</p>':'<button class="btn pri full" data-act="reg" data-d="'+nx.date+'">Ich komme</button>'):'')+'</div></section>';}
+  if(U)try{h+=R100.home();}catch(x){}   // Nächstes Race100 (Muster Hauptchat)
   // Letzter Abend
   if(U){var me=myEv(U).filter(function(x){return x.r.b>0||x.r.p;}),l=me[me.length-1];
     if(l)h+='<section class="sec"><div class="sh"><h2>Dein letztes AfterWork</h2><span class="row" style="gap:14px">'+(l.r.b>0&&!l.r.nw?'<a href="#" data-ashare="'+l.ev.d+'">Teilen</a>':'')+'<a href="#" data-go="aw/abend/'+l.ev.d+'">Rangliste</a></span></div><button class="card li" style="border-radius:var(--r);border:1px solid var(--line)" data-go="aw/abend/'+l.ev.d+'"><div class="date" style="width:56px;flex:0 0 auto"><span>'+wd(l.ev.d)+'</span><b>'+pd(l.ev.d).getUTCDate()+'</b><span>'+MO[pd(l.ev.d).getUTCMonth()]+'</span></div><span class="grow"><span class="t ell" style="display:block">'+e(l.ev.label||l.ev.track)+'</span><span class="s num">Bestzeit '+fmt(l.r.b)+' · Platz '+l.pos+' von '+l.of+'</span>'+(l.r.nw?'<span class="s" style="display:block;color:#FF9F43">nicht gewertet</span>':(l.r.nx&&l.r.g>0?'<span class="s" style="display:block">noch <b style="color:var(--fg)">'+(l.r.g/1000).toFixed(3)+' s</b> bis '+e(l.r.nx)+'</span>':''))+'</span>'+badge(l.r.l||'')+'</button></section>';}
@@ -3033,6 +4175,8 @@ function start(){
   else if(u&&u.guest){U=null;ME=null;st.guest=true;}
   else{U=null;ME=null;st.guest=false;}
   if(U&&!ME)ME=D.people[U];
+  window.__r100App={go:go,back:back,render:render,ls:ls,me:function(){return ME;},u:function(){return U;},sb:function(){return SB;},sbT:sbT,chat:function(){return CHAT;}};try{R100.start();}catch(x){if(window.console)console.error(x);}   // Brücke für Race 100
+  if(!REAL)window.__r100Test={go:function(p){go(p);},st:function(){return st;}};
   SNP.gezeigt=false;   // Season Night: nach «Anderen Fahrer wählen» (Familien-E-Mail) für den nächsten Fahrer wieder (Prüfer 11.12., 8)
   st.path=st.path||'home';chatInit();render();
   setTimeout(snPruefen,300);   // Season Night: Pop-up beim Öffnen (Zentrale: erst wenn «Ich komme» geladen ist, siehe sbMerge)
