@@ -1326,10 +1326,37 @@ function dpCore(o){
 }
 // Empfehlung: Zeitrennen – Schluss ist nach der Runde, mit der 100 Minuten erreicht sind.
 var _eKey='',_eRes=null;
+function eKey(P){var ac=activeComps(P),S0=startS0(P);return JSON.stringify([ac.map(function(c){return [c,P.comps[c].life,P.comps[c].t,degOf(P,c)];}),P.v,P.pitIn,P.pitTrack,S0,P.outlap||0,P.wkg||0,sparAn(P)?[P.sparL,P.sparT||0]:0]);}
+// ---- Hintergrund-Rechnung (Auftrag 23.12.2026, Punkt 4e): mit Sparen oder Gewicht dauert die Empfehlung Sekunden (gemessen bis 18 s) und würde die App einfrieren.
+// Dann rechnet ein Hintergrund-Arbeiter (Web Worker) mit einer Kopie dieses Moduls; der Planer zeigt derweil «Wird gerechnet …». Ohne Sparen/Gewicht (Millisekunden) wie bisher direkt.
+var _eW=null,_eJob=null,_eJobNr=0;
+function eSchwer(P){return (P.wkg||0)>0||sparAn(P);}
+function eWorker(){if(_eW!==null)return _eW;
+ try{if(typeof Worker==='undefined')throw 0;
+  var sc=document.querySelector('script:not([src])'),src=sc?sc.textContent:'';if(src.indexOf('var R100=')<0)throw 0;
+  var w=new Worker('r100worker.js');w.postMessage({src:src});   // eigene Datei (die Sicherheitsregel der Seite erlaubt keine Blob-Arbeiter); Modul-Quelltext in gleicher Fassung wie die Seite
+  w.onmessage=function(ev){var d=ev.data||{};if(d.bereit===false){w.onerror();return;}if(!_eJob||d.nr!==_eJob.nr)return;var job=_eJob;_eJob=null;
+   if(d.err){eRechnenDirekt(job);return;}                                                            // Hintergrund fehlgeschlagen → notfalls direkt rechnen
+   var r=d.res;_eKey=job.key;_eRes=r&&r.best?{N:r.N,best:r.best,alt:r.alt||[],altFertig:true}:null;eFertig();};
+  w.onerror=function(){var job=_eJob;_eJob=null;try{w.terminate();}catch(x){}_eW=false;if(job)eRechnenDirekt(job);};
+  _eW=w;}catch(x){_eW=false;}
+ return _eW;}
+function eRechnenDirekt(job){setTimeout(function(){if(_eJob===job)_eJob=null;if(eKey(st.plan)!==job.key)return;try{empfehlung(st.plan);}catch(x){st.planRechnet='';}eFertig();},30);}
+function eFertig(){if(st.path!=='r100/planer')return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('[data-r100]'))return;render();}   // Prüfer: nicht ins Tippen hinein neu zeichnen (der nächste Wert zeichnet ohnehin)
+function rechnenFuerWorker(P){var r=empfehlung(P);if(!r)return null;var alt=[];try{alt=r.alt||[];}catch(x){}return {N:r.N,best:r.best,alt:alt};}
+// Empfehlung für die Anzeige: fertig → Ergebnis; schwer und noch nicht gerechnet → null und st.planRechnet=Schlüssel (Planer zeigt «Wird gerechnet …»)
+function empfAnzeige(P){var key=eKey(P);st.planRechnet='';if(key===_eKey)return _eRes;
+ var ac=activeComps(P),MO=modi(P);if(!ac.length||MO[0].F<1)return empfehlung(P);                    // keine Strategie möglich – schnell
+ if(!eSchwer(P))return empfehlung(P);
+ st.planRechnet=key;if(_eJob&&_eJob.key===key)return null;
+ if(_eJob&&_eW){try{_eW.terminate();}catch(x){}_eW=null;}                                           // Prüfer: alter Auftrag wird nicht fertig gerechnet (sonst Warteschlange)
+ var job={nr:++_eJobNr,key:key};_eJob=job;var w=eWorker();
+ if(w){try{w.postMessage({nr:job.nr,P:JSON.parse(JSON.stringify(P))});setTimeout(function(){if(_eJob===job&&_eW===w){w.onerror();}},60000);}catch(x){_eJob=null;eRechnenDirekt(job);}}else eRechnenDirekt(job);   // Wächter: antwortet der Arbeiter nicht, nach 60 s direkt
+ return null;}
 function empfehlung(P){
  var ac=activeComps(P),pl=pitLoss(P),R=reserve(P),wk=(P.wkg||0)/10,MO=modi(P),S0=startS0(P);
  if(!ac.length||MO[0].F<1)return null;
- var key=JSON.stringify([ac.map(function(c){return [c,P.comps[c].life,P.comps[c].t,degOf(P,c)];}),P.v,P.pitIn,P.pitTrack,S0,P.outlap||0,P.wkg||0,sparAn(P)?[P.sparL,P.sparT||0]:0]);
+ var key=eKey(P);
  if(key===_eKey)return _eRes;
  var life=ac.map(function(c){return P.comps[c].life;}),lt=ac.map(function(c){return P.comps[c].t;}),dg=ac.map(function(c){return degOf(P,c);});
  var NM=Math.ceil(RACE_S/Math.min.apply(null,lt)),seeds=[];
@@ -1559,8 +1586,9 @@ function liveAct(cmd){var P=st.plan,L=P.live,q=cmd.split(':');if(q[0]==='sim')re
  else if(cmd==='end'){if(!st.liveEnde){st.liveEnde=true;render();return;}st.liveEnde=false;st.fertigFehler='';var hx=liveZuHist(P);if(hx){histAdd(hx);P.fertig=hx.key;P.step=9;}else P.step=7;P.live=null;st.liveMsg='';planSave();render();window.scrollTo(0,0);return;}
  planSave();render();}
 function vPlaner(){
- var P=st.plan,r=race(P.race)||R27[0],h=seg('planer'),cv=cons(P),pl=pitLoss(P),F=tankRunden(P),E=empfehlung(P),S=P.step||1;
+ var P=st.plan,r=race(P.race)||R27[0],h=seg('planer'),cv=cons(P),pl=pitLoss(P),F=tankRunden(P),E=(P.live||P.step===8)?empfehlung(P):empfAnzeige(P),S=P.step||1;
  if(S===8&&!P.live)S=P.step=7;
+ if(!E&&st.planRechnet&&S>=5&&S<=7)return h+stepper(S)+'<div class="card" role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:22px 14px"><b style="font-family:var(--disp);font-size:20px">Wird gerechnet …</b><span class="note">Mit Spar-Modus oder Gewicht braucht die Strategie ein paar Sekunden. Du kannst derweil weiter tippen.</span></div>'+(S>1?'<div class="row" style="gap:8px"><button class="btn" data-plan="step:'+(S-1)+'" style="flex:0 0 auto">Zurück</button></div>':'');
  if(S===8)return h+(st.planMsg?'<div class="card" role="status" style="border-color:rgba(0,178,231,.7)">'+e(st.planMsg)+'</div>':'')+vLive(P);
  if(S===9){var vf=vFertig(P);if(vf)return h+vf;S=P.step=7;}
  h+=stepper(S);
@@ -1818,7 +1846,7 @@ document.addEventListener('focusout',function(ev){var t=ev.target;if(t.removeAtt
 document.addEventListener('beforeinput',function(ev){var t=ev.target;if(!t.getAttribute||!t.getAttribute('data-tmask')||t.getAttribute('data-frisch')!=='1')return;t.removeAttribute('data-frisch');
  var it=ev.inputType||'';if(it.indexOf('insert')!==0&&it.indexOf('delete')!==0)return;ev.preventDefault();var v=it.indexOf('insert')===0?tMaske(ev.data||''):'';t.value=v;try{t.setSelectionRange(v.length,v.length);}catch(x){}});
 function start(){Z.rows={};Z.geladen=false;Z.busy=false;Z.dirty=false;PZ.busy=false;PZ.dirty=false;if(PZ.timer){clearTimeout(PZ.timer);PZ.timer=null;}pLies('r100hist');st.plan=planLoad();st.reg=regLoad();zLaden();pLaden();}
-return {view:view,home:homeBlock,titel:titel,start:start,st:st,reload:function(){st.reg=regLoad();zLaden();pLaden();},profil:{laden:pLaden,senden:pSenden}};
+return {view:view,home:homeBlock,titel:titel,start:start,st:st,reload:function(){st.reg=regLoad();zLaden();pLaden();},profil:{laden:pLaden,senden:pSenden},rechnen:rechnenFuerWorker};
 })();
 
 
@@ -2573,12 +2601,13 @@ function shareSenden(blob,text,name){var f=null;try{f=new File([blob],name||'apl
 function awTeilen(d){var x=newsAbend(d);if(!x||!U)return;var i=-1;x.R.forEach(function(r,j){if(r.k===U)i=j;});if(i<0)return;var r=x.R[i],ev=x.ev;
   shareBild({oben:'AfterWork · '+awOrt(ev)+' · '+dmy(ev.d),platz:i+1,von:x.R.length,name:ME?ME.n:'',zeit:fmt(r.b),auto:r.car||'',stufe:r.l||'',luecke:r.nx&&r.g>0?'Nur noch '+(r.g/1000).toFixed(3)+' s bis '+r.nx:''})
     .then(function(b){shareSenden(b,'Mein AfterWork in der A Plus SimRacing Lounge: Platz '+(i+1)+' von '+x.R.length+', '+fmt(r.b)+(r.l?' ('+r.l+')':'')+'. Jeden Dienstag – simracing-events.ch','aplus-afterwork-'+ev.d+'.png');});}
-function newsTeilen(id){var n=allNews().filter(function(x){return x.id===id;})[0];if(!n)return;var x=n.rub==='afterwork'&&n.link&&n.link.tag&&nwBericht(n.ts,n.date,n.link.tag)?newsAbend(n.link.tag):null;
+function newsTeilen(id,btn){var n=allNews().filter(function(x){return x.id===id;})[0];if(!n)return;
+  var lv=n.link&&n.link.art==='url'?liveLink(n.link.url):'';if(lv){liveTeilen(n.title+' – A Plus SimRacing Lounge',String(n.text||'').split(/\n/)[0],lv,btn);return;}   // Live-News: Titel, erster Satz und der YouTube-Link (Auftrag 23.12.2026)var x=n.rub==='afterwork'&&n.link&&n.link.tag&&nwBericht(n.ts,n.date,n.link.tag)?newsAbend(n.link.tag):null;
   var o=x?{oben:'AfterWork · '+awOrt(x.ev)+' · '+dmy(x.ev.d),platz:1,von:x.R.length,name:x.R[0].n,zeit:fmt(x.R[0].b),auto:x.R[0].car||'',zeilen:[x.R[1]?{t:'P2  '+x.R[1].n+'  '+fmt(x.R[1].b),gr:50}:null,x.R[2]?{t:'P3  '+x.R[2].n+'  '+fmt(x.R[2].b),gr:50}:null].filter(Boolean)}
     :{oben:(RUB[n.rub]||['News'])[0],titel:n.title,text:String(n.text||'').split(/\n/)[0]};
   shareBild(o).then(function(b){shareSenden(b,n.title+' – A Plus SimRacing Lounge, simracing-events.ch','aplus-news.png');});}
-document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest?ev.target.closest('[data-nshare],[data-ashare],[data-theke]'):null;if(!t)return;ev.preventDefault();
-  if(t.hasAttribute('data-nshare'))newsTeilen(t.getAttribute('data-nshare'));else if(t.hasAttribute('data-ashare'))awTeilen(t.getAttribute('data-ashare'));else thekeZeigen(t.getAttribute('data-theke'));});
+document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest?ev.target.closest('[data-nshare],[data-lshare],[data-ashare],[data-theke]'):null;if(!t)return;ev.preventDefault();
+  if(t.hasAttribute('data-nshare'))newsTeilen(t.getAttribute('data-nshare'),t);else if(t.hasAttribute('data-lshare')){var ln=notifs().filter(function(y){return y.id===t.getAttribute('data-lshare');})[0];if(ln){markRead(ln.id);liveTeilen(ln.title+' – A Plus SimRacing Lounge',ln.text||'',liveLink(ln.url),t);}}else if(t.hasAttribute('data-ashare'))awTeilen(t.getAttribute('data-ashare'));else thekeZeigen(t.getAttribute('data-theke'));});
 var NEWS_ANON={
  n3:{title:'Brands Hatch: 17 Fahrer, ganz knapp an Diamant',text:'Mit dem Toyota Yaris auf Brands Hatch fehlten dem Schnellsten nur 0.036 s auf die Diamant-Zeit.'},
  n4:{title:'Club-Meisterschaft: Renntag 1 gefahren',text:'Tatuus F4 auf Brands Hatch Indy, sechs Rennen. Nach dem ersten Renntag liegen die ersten vier nur 7 Punkte auseinander.'}};
@@ -3282,7 +3311,8 @@ function testCard(){return '<section class="sec"><div class="sh"><h2>'+(REAL?'Ap
 
 // ---------------------------------------------------------------- Mitteilungen, News, Termine
 function vNotif(){var n=notifs();if(!n.length)return '<div class="empty">Keine Mitteilungen.</div>';
-  return '<button class="lnk" data-act="readall" style="align-self:flex-end">Alle als gelesen markieren</button><div class="list">'+n.map(function(x){return '<button class="li" data-nt="'+e(x.id)+'"><span class="grow"><span class="row" style="gap:6px"><span class="tag '+(x.kind==='Lizenz'?'gold':'blue')+'">'+e(x.kind)+'</span><span class="s">'+(x.ts?dmy(x.ts):'')+'</span>'+(x.read?'':'<span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>')+'</span><span class="t" style="display:block;margin-top:4px">'+e(x.title)+'</span><span class="s">'+e(x.text)+'</span>'+(x.img?notifImg(x.img):'')+'</span>'+IC.chev+'</button>';}).join('')+'</div><p class="note">'+(CHAT.mode==='sb'||REAL?(wpZustand()==='an'?'Diese Mitteilungen kommen auch aufs Handy, wenn die App zu ist.':REAL&&instArt()?'Diese Mitteilungen kommen auch aufs Handy, sobald du die App installiert hast (siehe «App installieren» in den Einstellungen).':'Diese Mitteilungen kommen auch aufs Handy, wenn du unter «Einstellungen» die «Mitteilungen aufs Handy» einschaltest.'):'In der echten App kommen diese Mitteilungen als Push aufs Handy – auch wenn die App zu ist.')+'</p>';}
+  return '<button class="lnk" data-act="readall" style="align-self:flex-end">Alle als gelesen markieren</button><div class="list">'+n.map(function(x){var lv=liveLink(x.url);return '<button class="li" data-nt="'+e(x.id)+'"><span class="grow"><span class="row" style="gap:6px"><span class="tag '+(x.kind==='Lizenz'?'gold':'blue')+'">'+e(x.kind)+'</span><span class="s">'+(x.ts?dmy(x.ts):'')+'</span>'+(x.read?'':'<span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>')+'</span><span class="t" style="display:block;margin-top:4px">'+e(x.title)+'</span><span class="s">'+e(x.text)+'</span>'+(x.img?notifImg(x.img):'')+'</span>'+IC.chev+'</button>'
+    +(lv?'<div class="row" style="gap:8px;padding:0 14px 12px"><a class="btn pri grow" href="'+e(lv)+'" target="_blank" rel="noopener" data-nlive="'+e(x.id)+'" style="text-decoration:none;text-align:center">▶ Live ansehen</a><button class="btn grow" data-lshare="'+e(x.id)+'">'+NSH+'Teilen</button></div>':'');}).join('')+'</div><p class="note">'+(CHAT.mode==='sb'||REAL?(wpZustand()==='an'?'Diese Mitteilungen kommen auch aufs Handy, wenn die App zu ist.':REAL&&instArt()?'Diese Mitteilungen kommen auch aufs Handy, sobald du die App installiert hast (siehe «App installieren» in den Einstellungen).':'Diese Mitteilungen kommen auch aufs Handy, wenn du unter «Einstellungen» die «Mitteilungen aufs Handy» einschaltest.'):'In der echten App kommen diese Mitteilungen als Push aufs Handy – auch wenn die App zu ist.')+'</p>';}
 function notifImg(id){var k='d:'+id,u=SBK.files[k];if(okBig(u))return '<img src="'+u+'" alt="Bild" style="display:block;max-width:100%;max-height:180px;border-radius:10px;margin-top:6px">';sbNeed(k);return '<span class="note" style="display:block;margin:4px 0 0">'+(SBK.fload[k]===3?'📷 Bild nicht verfügbar':'📷 Bild wird geladen …')+'</span>';}   // Prüfung 3x: Bild einer Mitteilung (auch ohne Chat-Beitrag)
 function vNews(){var L=allNews();return L.length?'<div class="list">'+L.map(newsLi).join('')+'</div>':'<div class="empty">Noch keine News.</div>';}
 function vNewsOne(id){var n=allNews().filter(function(x){return x.id===id;})[0];if(!n)return '<div class="empty">News nicht gefunden.</div>';
@@ -3294,7 +3324,7 @@ function vNewsOne(id){var n=allNews().filter(function(x){return x.id===id;})[0];
   if(ev)h+=newsMein(ev);
   if(n.rub==='app')h+=newsAngebot(n);
   var k=[],z=n.link&&n.link.art?newsZiel(n):'';
-  if(z==='url')k.push('<a class="btn full" href="'+e(n.link.url)+'" target="_blank" rel="noopener">Mehr erfahren ↗</a>');
+  if(z==='url')k.push('<a class="btn '+(liveLink(n.link.url)?'pri ':'')+'full" href="'+e(n.link.url)+'" target="_blank" rel="noopener">'+(liveLink(n.link.url)?'▶ Live ansehen':'Mehr erfahren ↗')+'</a>');
   else if(z)k.push('<button class="btn full" data-go="'+e(ev?'aw/abend/'+n.link.tag:z)+'">'+e(n.link.art==='aw'?(ev?'Ganze Rangliste ansehen':'Zum AfterWork'):n.link.art==='termine'?'Alle Termine':n.link.art==='club'?'Zum Club':'Bestzeiten ansehen')+'</button>');
   if(!n.nurBild)k.push('<button class="btn full" data-nshare="'+e(n.id)+'">'+NSH+'Teilen</button>');   // nur Bild: kein Teilen (Prüfer 11.11., 2. Runde)
   var out=h+(k.length?'<div class="nknopf">'+k.join('')+'</div>':'')+'</article>';NW_LAST={id:id,h:out};return out;}
@@ -3900,6 +3930,11 @@ function ytCard(t){var id=ytId(t);if(!id)return '';var sh=/youtube\.com\/shorts\
 var PINK=[['pdf','Dokument / Briefing (PDF)'],['bild','Bild'],['video','Video (YouTube-Link)'],['playlist','Playlist (YouTube)'],['link','Link / Rangliste'],['info','Info']];   // Prüfung 3x: «Bild» (z.B. aus dem TimeTool)
 function pinsOf(ch){return (CHAT.pins||[]).filter(function(x){return x.ch===ch;}).sort(function(a,b){return (a.o||0)-(b.o||0)||(a.ts||0)-(b.ts||0);});}
 function okUrl(u){return /^https:\/\/[^\s"'<>]+$/.test(String(u||''));}
+function liveLink(u){u=String(u||'').trim();return okUrl(u)&&/^https:\/\/((www\.|m\.)?youtube\.com\/(live\/|watch\?)|youtu\.be\/)/i.test(u)?u:'';}   // YouTube-Live-Link (Auftrag 23.12.2026, Punkt 4)
+function liveTeilen(title,text,url,btn){var sd={title:title,text:text,url:url};
+  if(navigator.share){try{navigator.share(sd).catch(function(){});return;}catch(x){}}
+  var ok=function(){if(btn){var alt=btn.innerHTML;btn.textContent='✓ Link kopiert';setTimeout(function(){btn.innerHTML=alt;},3000);}};
+  try{navigator.clipboard.writeText(text+' '+url).then(ok,function(){if(btn)btn.textContent='Teilen ging hier nicht';});}catch(x){if(btn)btn.textContent='Teilen ging hier nicht';}}
 function pinHref(x){return x.asset&&/^[A-Za-z0-9]{32}$/.test(x.asset)?'/_blob/'+x.asset:(okUrl(x.url)?x.url:'');}
 function pinsH(c){if(!c)return '<div id="pins"></div>';var a=pinsOf(c.id);if(!a.length&&!CHAT.admin)return '<div id="pins"></div>';
   return '<div class="pins" id="pins"><div class="pins-h">'+IC.infoc+'INFOS ZUM KANAL<span class="grow"></span>'+(CHAT.admin?'<button class="lnk" data-pinedit="1" style="letter-spacing:0;font-family:var(--body)">'+(st.pinEdit?'Fertig':'Bearbeiten')+'</button>':'')+'</div><div class="pinrow">'
@@ -4016,6 +4051,7 @@ function bind(){
   app.querySelectorAll('[data-sub]').forEach(function(x){x.onclick=function(){var p=x.getAttribute('data-sub');go(p,false);};});
   app.querySelectorAll('[data-flt]').forEach(function(x){x.onclick=function(){var p=x.getAttribute('data-flt').split(':');st.flt[p[0]]=p[1];render();};});
   app.querySelectorAll('[data-tgl]').forEach(function(x){x.onclick=function(){var s=ls('set-'+uk())||{aw:true,ls:true,ev:true,news:true,chat:true,club:true},k=x.getAttribute('data-tgl');s[k]=!s[k];ls('set-'+uk(),s);render();};});
+  app.querySelectorAll('[data-nlive]').forEach(function(x){x.onclick=function(){markRead(x.getAttribute('data-nlive'));};});
   app.querySelectorAll('[data-nt]').forEach(function(x){x.onclick=function(){var id=x.getAttribute('data-nt'),n=notifs().filter(function(y){return y.id===id;})[0];markRead(id);if(pushOeffnen(n)){render();return;}if(n&&n.go&&n.go!=='notif')go(n.go);else render();};});
   app.querySelectorAll('[data-sec]').forEach(function(x){x.onclick=function(){var c=D.combos[+(st.path.split('/')[2])],r=c.top[+x.getAttribute('data-sec')],box=$('#secBox');if(!box)return;box.innerHTML='<div class="card"><b>'+e(r[0])+' · '+fmt(r[1])+'</b><div class="refs" style="margin-top:8px"><div class="ref"><span class="note">Sektor 1</span><b class="num">'+sec(r[2])+'</b></div><div class="ref"><span class="note">Sektor 2</span><b class="num">'+sec(r[3])+'</b></div><div class="ref"><span class="note">Sektor 3</span><b class="num">'+sec(r[4])+'</b></div></div><p class="note" style="margin:8px 0 0">Gefahren am '+tsD(r[5])+'</p></div>';box.scrollIntoView({behavior:'smooth',block:'nearest'});};});
   app.querySelectorAll('[data-pg]').forEach(function(x){x.onclick=function(){var q=x.getAttribute('data-pg').split(':');st.pg=st.pg||{};st.pg[+q[0]]=+q[1];render();var t=$('.tw');if(t)t.scrollIntoView({block:'start'});window.scrollBy(0,-70);};});
